@@ -73,6 +73,7 @@ Rules that hold everywhere:
 - Tapping the current tab again takes it back to its top.
 - Back is blocked only while something irreversible is being sent, or when unsaved work would be lost (then ask).
 - On desktop, every action has a keyboard path: Tab reaches it, Enter confirms, Esc cancels or closes.
+- Each platform has its own habits for Back, dialogs, top-level navigation and settings: follow them in the plan (`../concerns/platform-conventions.md` §2).
 
 ## 5. The screen list
 
