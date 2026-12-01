@@ -81,4 +81,5 @@ Electron apps are a browser with Node attached: a single XSS can become code run
 
 - **Most logic is tested without the UI:** domain rules, repositories against a temporary database, file handling against temporary folders.
 - **UI automation:** Playwright for Electron, the framework's own tooling for others (Flutter `integration_test`, Appium or UI Automation-based tools for Windows apps).
+- **Screens:** every planned state, the guideline tests, and the main flow done once with the keyboard only: Tab reaches everything, Enter confirms, Esc cancels (`../build/testing.md` §8).
 - **Before release:** install, upgrade from the previous version, run, and uninstall on a clean VM for each supported OS; a non-admin user; a Kurdish or Arabic Windows display language if supported; the app started offline.

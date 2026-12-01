@@ -1,6 +1,6 @@
 # Visual design and UX writing
 
-Read this before building or reshaping any screen people look at: web, mobile, desktop, POS. It gives the interface a look chosen for this product instead of the model's defaults, and words that help people use it. The platform files cover the engineering side (forms, focus, the four states, performance); right-to-left layout and Kurdish and Arabic fonts are in `localization-and-rtl.md`.
+Read this before building or reshaping any screen people look at: web, mobile, desktop, POS. It gives the interface a look chosen for this product instead of the model's defaults, and words that help people use it. The platform files cover the engineering side (forms, focus, the four states, performance); the screen plan that comes before the look (flows, navigation, every screen's states) is in `../build/screens-and-flows.md`; right-to-left layout and Kurdish and Arabic fonts are in `localization-and-rtl.md`.
 
 If the project already has a brand, a design system or an approved mockup, follow it. This file is for whatever those leave open.
 

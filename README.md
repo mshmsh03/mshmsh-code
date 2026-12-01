@@ -35,6 +35,7 @@ Restart Claude Code, then type `/mshmsh-code`, or just describe what you want ("
 
 - Git, plus Git Bash on Windows, for `scripts/scan.sh`.
 - Node.js for the guard hook, `scripts/guard-commands.mjs`.
+- Node.js 22 or newer and Chrome or Edge for the screen checker, `scripts/ui-check.mjs`.
 - Optional: gitleaks. When it's installed, the scanner uses it for a deeper secret scan of the git history.
 
 ## How it works
@@ -46,6 +47,8 @@ Restart Claude Code, then type `/mshmsh-code`, or just describe what you want ("
 **Problem-solving.** Clear problems get the standard answer; complicated ones get analysis and options; unknowable ones get a small time-boxed experiment; emergencies get stabilized first. After three failed attempts at one approach it stops and rethinks instead of patching on.
 
 **Design.** Before building screens, it offers 2-3 visual directions drawn from what the product is (colours, type, a layout sketch), builds the one you pick, and checks it against the looks AI-made apps keep landing on. Buttons, errors and empty screens get clear wording.
+
+**Screens.** For an app, or any task people must finish, it plans the screens before styling them: each flow with its wrong turns (bad input, offline, no permission, a double tap), the navigation, a list of screens with each one's job and main action, and every screen's states (empty, loading, error, offline, too much). Before calling a screen done, it checks each state, presses every control and walks it with the keyboard: `scripts/ui-check.mjs` does this for web apps, and Flutter's own test checks do it for apps.
 
 **Red flags.** A table of the excuses that skip steps ("it's a small change", "it should work", "I know this API"), each with what to do instead.
 
@@ -74,9 +77,10 @@ Restart Claude Code, then type `/mshmsh-code`, or just describe what you want ("
 | `references/build/discovery-and-specs.md` | Questions, intent, vague ideas, quality targets, the spec, the dev environment, accounts and costs |
 | `references/build/choosing-a-stack.md` | Stack candidates by kind of software, languages, databases, hosting, buy vs build, red flags, presenting the options |
 | `references/build/planning.md` | Design doc, prototypes, slicing, plan format, executing a plan, subagents, ADRs |
+| `references/build/screens-and-flows.md` | Flows and their wrong turns, navigation models, the screen list, every screen's states, patterns that keep coming back (forms, lists, first run) |
 | `references/build/architecture-and-data.md` | Modules, API shape, errors, idempotency, data modelling, queries and transactions |
 | `references/build/git-and-tooling.md` | Setup per language, commits, the guard hook and secret deny rules, pre-commit, CI, dependency bots |
-| `references/build/testing.md` | TDD, test levels and commands per language, mocks, flaky tests, E2E |
+| `references/build/testing.md` | TDD, test levels and commands per language, mocks, flaky tests, E2E, checking screens (states, controls, keyboard) |
 | `references/build/debugging.md` | A method for bugs that resist the first fix, and the debug report |
 | `references/build/security.md` | Secrets (including keeping them out of the agent's context), auth, access rules, input handling, payments, uploads, rate limits, LLM features, supply chain |
 | `references/build/shipping.md` | Environments, deploys, store and desktop releases, flags, monitoring, migrations, launch checklists |
@@ -85,7 +89,8 @@ Restart Claude Code, then type `/mshmsh-code`, or just describe what you want ("
 | `references/audit/*.md` | The audit workflow and report format, security checks for every stack, quality checks and the launch verdict |
 | `scripts/scan.sh` | The audit's read-only lead finder |
 | `scripts/guard-commands.mjs` | A Claude Code hook that blocks destructive commands and asks before deploys, publishes, infrastructure and database changes, and printing secrets |
-| `scripts/tests/` | Tests for both scripts |
+| `scripts/ui-check.mjs` | Presses every button of a local web app in headless Chrome or Edge and walks it with the keyboard: dead controls, broken links, focus problems, console errors, layout at 320 px, small targets, basic accessibility |
+| `scripts/tests/` | Tests for the three scripts |
 | `evals/` | Test cases for the skill itself, in the format `claude plugin eval` reads |
 | `CHANGELOG.md` | What changed in each version |
 | `.github/` | The check that runs on every push, and the job that builds the release zip |
@@ -94,9 +99,11 @@ Restart Claude Code, then type `/mshmsh-code`, or just describe what you want ("
 
 - **The guard hook:** `node scripts/tests/guard.test.mjs` runs 242 checks: destructive commands blocked, risky ones asked about, everyday commands left alone, and malformed input failing closed.
 - **The scanner:** `bash scripts/tests/scan.test.sh` builds a throwaway repo with planted issues in JavaScript, Python, C#, Go, Dart, Docker, GitHub Actions, Electron and Firestore rules, then checks all 30 expected results, including that no planted secret is ever printed in full.
-- **The skill itself:** five cases in `evals/`: a new project that must ask and offer stack options, a bug fixed test-first, a database question answered as options, an audit that must find seven planted issues without changing a file, and a website request that must get 2-3 visual directions before any page code. Run them from this folder with Claude Code: `claude plugin eval . --allow-tools Write,Edit,Bash --scaffold`. In the first run the skill passed 23 of 23 checks and the same model without it 20 of 23; the skill's answers were much longer, which led to the short-by-default rules and stricter checks that followed. In the 2.1.0 run (one run per case, against 2.0.2), 2.1.0 passed 32 of 33 checks and 2.0.2 passed 26 of 33; the biggest gap is the website case, 5 of 5 against 1 of 5 (that case re-run after the last change to the design wording).
+- **The skill itself:** seven cases in `evals/`: a new project that must ask and offer stack options, a bug fixed test-first, a database question answered as options, an audit that must find seven planted issues without changing a file, a website request that must get 2-3 visual directions before any page code, an app design that must plan its screens and their states before any code, and a page whose dead controls must be found by pressing them. Run them from this folder with Claude Code: `claude plugin eval . --allow-tools Write,Edit,Bash --scaffold`. On Windows the runner refuses cases that get a shell, because it has no sandbox there: run those on Linux or macOS, or give only `Write,Edit` to the cases that don't need one. In the first run the skill passed 23 of 23 checks and the same model without it 20 of 23; the skill's answers were much longer, which led to the short-by-default rules and stricter checks that followed. In the 2.1.0 run (one run per case, against 2.0.2), 2.1.0 passed 32 of 33 checks and 2.0.2 passed 26 of 33; the biggest gap is the website case, 5 of 5 against 1 of 5 (that case re-run after the last change to the design wording). In the 2.2.0 run (one run per case on Sonnet, each version's SKILL.md followed directly, answers graded blind against the written checks), 2.2.0 passed 22 of 23 checks and 2.1.0 passed 15 of 23: the screen-plan case 8 of 8 against 3 of 8; the dead-controls case 10 of 10 against 9 of 10 (2.1.0 found the same faults by reading the code, 2.2.0 pressed the buttons and measured); the website case 4 of 5 against 3 of 5. When the runner itself left it to Sonnet whether to open the skill, Sonnet didn't open it for "write the design" in either version, so how the description triggers is worth a later look.
 
-GitHub runs both script test suites and a SKILL.md check on every push and pull request.
+- **The screen checker:** `node scripts/tests/ui-check.test.mjs` serves two small pages. One has 15 planted problems that must all be found, without its working controls being reported. The other holds correct but tricky patterns (tabs moved with arrow keys, a focus ring drawn on a child, hidden radio buttons styled through their labels, smooth scrolling) and must come out clean. Before release it was also run on two real sites: false alarms found there were fixed, and the one real problem it found (a selected item whose outline hides its focus ring) was confirmed in the CSS.
+
+GitHub runs all three script test suites and a SKILL.md check on every push and pull request.
 
 ## Update
 
@@ -107,7 +114,7 @@ What changed is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Credits
 
-Some ideas are adapted, in this skill's own words, from Anthropic's frontend-design skill (a visual direction drawn from the subject, the looks to avoid, interface wording) and Jesse Vincent's [superpowers](https://github.com/obra/superpowers) (red flags for skipped steps).
+Some ideas are adapted, in this skill's own words, from Anthropic's frontend-design skill (a visual direction drawn from the subject, the looks to avoid, interface wording) and Jesse Vincent's [superpowers](https://github.com/obra/superpowers) (red flags for skipped steps). The screen plan's navigation rules draw on Uizze's ios-design skill, and the screen checker's FAIL / WARN / UNVERIFIED report on [AntiSlopUI](https://github.com/Vanszs/AntiSlopUI).
 
 ## Licence
 

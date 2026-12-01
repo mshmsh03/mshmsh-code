@@ -1,0 +1,43 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planted problems</title>
+<!-- Test page for ui-check.mjs. Every problem here is planted on purpose; the test expects
+     each one to be found, and the working controls not to be reported. -->
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 16px; color: #222; background: #fff; }
+  button { font: inherit; padding: 10px 16px; }
+  input { font: inherit; padding: 10px; }
+  .call { display: inline-block; padding: 12px 0; }
+  .call:focus { outline: none; }
+  .card { cursor: pointer; padding: 12px; border: 1px solid #888; margin: 8px 0; }
+  .tiny { width: 12px; height: 12px; padding: 0; font-size: 8px; line-height: 1; }
+  .banner { width: 600px; padding: 8px; background: #eee; }
+  .faint { color: #bbb; }
+</style>
+</head>
+<body>
+<h1>Bakery</h1>
+<p class="faint">Fresh bread every morning.</p>
+<p><button id="order">Order now</button><button class="tiny" onclick="this.textContent = '!'">x</button></p>
+<p><button onclick="document.getElementById('hours').hidden = !document.getElementById('hours').hidden">Show hours</button></p>
+<p id="hours" hidden>Open 6am to 2pm.</p>
+<p>Read <a href="about.html">about us</a>, <a href="missing.html">our story</a>, <a href="#">see more</a> or jump to the <a href="#menu">menu</a>.</p>
+<p><a class="call" href="tel:+9647700000000">Call us</a></p>
+<p><button class="icon" onclick="document.getElementById('dlg').showModal()"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/></svg></button></p>
+<dialog id="dlg"><p>Hello</p><button onclick="this.closest('dialog').close()">Close</button></dialog>
+<div class="card" onclick="this.querySelector('span').textContent = 'Opened'"><span>Kleicha box</span></div>
+<p><label>Name <input id="name"></label></p>
+<p><input placeholder="Phone"></p>
+<p><img src="bread.svg" width="40" height="40"></p>
+<div class="banner">A very wide banner</div>
+<p><button onclick="navigator.clipboard.writeText('IQ00 1234 5678')">Copy account number</button></p>
+<p><button onclick="alert('deleted')">Delete account</button></p>
+<script>
+  console.error("planted error");
+  fetch("data.json").catch(() => {});
+</script>
+</body>
+</html>

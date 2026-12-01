@@ -10,6 +10,7 @@ Read this when writing or reviewing tests, in any language. SKILL.md Build §10 
 5. Flaky tests, waiting and time
 6. E2E, failure paths and RTL
 7. Red flags and excuses to reject
+8. Checking screens: states, controls and the keyboard
 
 ---
 
@@ -31,7 +32,7 @@ Read this when writing or reviewing tests, in any language. SKILL.md Build §10 
 - Use the cheapest test that proves the point:
   - **Unit tests** for pure logic: business rules, calculations, parsing, date rules, state transitions, sync conflict resolution.
   - **Integration tests** against real local stand-ins (a database in a container or in memory, the Firebase emulator, local Supabase, a local queue) for persistence, permissions and API behaviour.
-  - **Component tests** (widget, component or view tests) for form, empty, loading and error states.
+  - **Component tests** (widget, component or view tests) for form, empty, loading and error states (§8).
   - **E2E tests** only for the critical journeys (sign-in, checkout, sync, payment, the CLI's main command). One journey per test, broken into named steps.
 - A rough mix is ~80% unit, ~15% integration, ~5% E2E. Unit tests run in under ~50 ms each, and the unit suite in under ~30 s. Slow suites stop being run.
 - Agree with the user which boundaries get tests, with one line each on what that catches and misses, so effort goes to the paths that hurt first: money, permissions, data integrity, sync and migrations.
@@ -136,6 +137,7 @@ Read this when writing or reviewing tests, in any language. SKILL.md Build §10 
   - Cover 5-10 key screens and review diffs before updating baselines.
 - **On-device flows:** Flutter `integration_test`, or Maestro for Flutter and React Native, under the same rules (no sleeps, seeded data, one journey per test).
 - When an agent drives the running app to check something:
+  - For a sweep of a web app's controls, links and keyboard path, run this skill's `scripts/ui-check.mjs` (§8).
   - Start the server and poll the port with a timeout.
   - Take a screenshot and DOM dump, and pick selectors from the rendered page.
   - Always stop the server afterwards.
@@ -163,3 +165,65 @@ Read this when writing or reviewing tests, in any language. SKILL.md Build §10 
 - "It's just flaky."
 - "Tests pass, so it's good." (Not if the tests are fake.)
 - "Duplicates are rare." (They cluster exactly when retries spike.)
+
+## 8. Checking screens: states, controls and the keyboard
+
+"It works" for a screen means a person can use it: each planned state appears, every control does something, and the keyboard and screen readers reach everything. Unit tests don't show that; these checks do. The states come from the screen plan (`screens-and-flows.md` §6).
+
+**Every state, driven from the data** (never by editing the screen to look empty):
+- **Web:** route the request in Playwright: `route.fulfill({ json: [] })` for empty, `route.fulfill({ status: 500 })` for an error, `route.abort()` for offline, and a handler that waits on a promise you resolve later for loading. §6 has the rules for failure paths.
+- **Flutter:** give the screen a fake repository or state that returns an empty list, throws, never completes (a `Completer` nobody completes) or returns 1,000 rows with long Kurdish names. Pump it and assert what the user sees.
+- **Larger text and right-to-left:** pump each key screen at 2× text and in RTL on a narrow phone. A layout overflow throws inside the test, so these runs catch overflow by themselves. Use the app's own localization delegates (with the `ckb` fallback from `../concerns/localization-and-rtl.md`) in the harness of a real app:
+  ```dart
+  Widget harness(Widget screen, {double textScale = 1, TextDirection dir = TextDirection.ltr}) =>
+      MaterialApp(
+        builder: (context, app) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+          child: Directionality(textDirection: dir, child: app!),
+        ),
+        home: screen,
+      );
+
+  testWidgets('the sale screen fits a small phone at 2x text, right to left', (tester) async {
+    tester.view.physicalSize = const Size(360 * 3, 720 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(harness(SaleScreen(repo: FakeRepo.longNames()), textScale: 2, dir: TextDirection.rtl));
+    expect(tester.takeException(), isNull); // "A RenderFlex overflowed by 44 pixels" would land here
+  });
+  ```
+
+**Every control does something:**
+- **Web:** run this skill's `scripts/ui-check.mjs` against the app running locally, never production, because it presses buttons:
+  ```bash
+  node <this-skill-dir>/scripts/ui-check.mjs http://localhost:3000 --pages=5
+  ```
+  It opens the pages in headless Chrome or Edge (nothing to install; Node 22+), presses every button except destructive-sounding ones, checks every same-site link and `#anchor`, walks each page with Tab, and checks the 320 px layout, target sizes and basic accessibility (axe when the project has `axe-core`). Each line is FAIL, WARN or UNVERIFIED with the control's name and selector; `--json` gives the same for scripts. A FAIL is evidence to look at, not a verdict: confirm it on the page before fixing. It changes no files, but presses run the app's code, so use test data. Apps that keep their state in the browser are put back to the same state before every press. It can't see changes drawn on a canvas, so those come out as WARN.
+- **Flutter:** an `integration_test` per main flow taps through it on the real app (`flutter test integration_test -d windows` for a desktop till). Handlers that do nothing are easy to find: `rg -n "on(Pressed|Tap|LongPress)\s*:\s*\(\)\s*(\{\s*\}|=>\s*\{\s*\})" lib`. (`onPressed: null` is how Flutter shows a disabled button; that one is fine.)
+- **JS frameworks, the same search:** `rg -n "onClick=\{\s*\(\)\s*=>\s*\{\s*\}\s*\}|href=\"#\"" src app components`.
+
+**Accessibility guidelines in Flutter tests,** one widget test per key screen, in LTR and RTL (checked on Flutter 3.47, Nov 2026):
+```dart
+testWidgets('the sale screen meets the tap-target, label and contrast guidelines', (tester) async {
+  final handle = tester.ensureSemantics();
+  await tester.pumpWidget(harness(const SaleScreen()));
+  await expectLater(tester, meetsGuideline(androidTapTargetGuideline)); // 48×48
+  await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));     // 44×44
+  await expectLater(tester, meetsGuideline(labeledTapTargetGuideline)); // everything tappable has a label
+  await expectLater(tester, meetsGuideline(textContrastGuideline));     // 4.5:1, 3:1 for large text
+  handle.dispose();
+});
+```
+An `IconButton` without a `tooltip` fails the label check, and a 20×20 `GestureDetector` fails both target checks.
+
+**Keyboard and screen readers:**
+- **Web:** ui-check's Tab walk lists the order and every control with no visible focus. Then do the main flow once by hand with a screen reader: NVDA or Narrator on Windows, VoiceOver on a Mac or iPhone, TalkBack on Android.
+- **Flutter desktop:** Tab through each screen of the running app. Every action needs a keyboard path: Enter confirms, Esc cancels, and frequent actions get shortcuts (`Shortcuts` with `Actions`, or `CallbackShortcuts`), with `FocusTraversalGroup` keeping the order sensible. Screen readers read the semantics tree, so test labels with `find.bySemanticsLabel`.
+
+**Before calling a screen done:**
+- each planned state seen once, in a test or a screenshot
+- every control does something: ui-check with no FAIL left unexplained, or the Flutter flow tests and the empty-handler search clean
+- the guideline tests green
+- the main flow done once with the keyboard only
+
+Say which of these didn't run.

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nan u Kleicha: order for pickup</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Nan u Kleicha</h1>
+  <p>Family bakery on Salim Street, Sulaymani. Order today, pick up tomorrow morning.</p>
+  <nav><a href="about.html">About us</a> <a href="story.html">Our story</a></nav>
+</header>
+<img class="hero" src="hero.svg" width="640" height="240">
+<main>
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('bread')">Bread</div>
+    <div class="tab" onclick="showTab('kleicha')">Kleicha</div>
+  </div>
+  <section id="bread" class="panel">
+    <table class="prices">
+      <tr><td>Samoon (10 pieces)</td><td>1,500 IQD</td><td><button class="btn add" data-item="samoon">Add</button></td></tr>
+      <tr><td>Tannour bread (5 pieces)</td><td>2,000 IQD</td><td><button class="btn add" data-item="tannour">Add</button></td></tr>
+    </table>
+  </section>
+  <section id="kleicha" class="panel" hidden>
+    <table class="prices">
+      <tr><td>Date kleicha (box of 12)</td><td>6,000 IQD</td><td><button class="btn add" data-item="kleicha-date">Add</button></td></tr>
+      <tr><td>Walnut kleicha (box of 12)</td><td>7,500 IQD</td><td><button class="btn add" data-item="kleicha-walnut">Add</button></td></tr>
+    </table>
+  </section>
+  <p class="cart">Your order: <span id="cart-count">0</span> items</p>
+  <p><input id="phone" type="tel" placeholder="Your phone number"></p>
+  <p>
+    <button class="btn primary" onclick="sendOrder()">Order on WhatsApp</button>
+    <button class="btn">Clear order</button>
+  </p>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

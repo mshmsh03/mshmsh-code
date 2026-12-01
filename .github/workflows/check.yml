@@ -17,6 +17,7 @@ jobs:
       - name: Every script parses
         run: |
           node --check scripts/guard-commands.mjs
+          node --check scripts/ui-check.mjs
           bash -n scripts/scan.sh
       - name: SKILL.md and the files the docs name
         run: node .github/check-skill.mjs
@@ -24,3 +25,7 @@ jobs:
         run: node scripts/tests/guard.test.mjs
       - name: Scanner tests
         run: bash scripts/tests/scan.test.sh
+      - name: UI check tests (headless Chrome, which the runner has)
+        run: node scripts/tests/ui-check.test.mjs
+        env:
+          UI_CHECK_REQUIRE_BROWSER: "1"
