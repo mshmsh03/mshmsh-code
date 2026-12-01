@@ -139,6 +139,7 @@ Every screen that loads data has **loading, empty, error and success** states, d
   - `alt` on every `<img>`
   - no `http://` URLs
 - **Runtime checks:**
+  - This skill's `scripts/ui-check.mjs` on the local app: every button pressed, links checked, a Tab walk with focus visibility, 320 px overflow and target sizes (`../build/testing.md` §8).
   - axe in the E2E tests (`@axe-core/playwright`), then Lighthouse.
   - Tab through every flow by hand, then use TalkBack or VoiceOver.
   - In DevTools' Rendering panel, emulate reduced motion, dark mode and vision deficiencies.

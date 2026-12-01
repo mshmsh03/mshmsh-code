@@ -108,7 +108,7 @@ Offer each as options (SKILL.md "Decisions"):
 ## 9. Testing on devices
 
 - **Logic** is tested on the host, without a device: domain functions, repositories against an in-memory database, state classes.
-- **Widgets and components:** Flutter widget tests, React Native Testing Library, Compose UI tests, SwiftUI previews plus XCTest.
+- **Widgets and components:** Flutter widget tests, React Native Testing Library, Compose UI tests, SwiftUI previews plus XCTest. Every screen's states, 2× text, right-to-left and Flutter's tap-target, label and contrast guideline tests: `../build/testing.md` §8.
 - **On-device journeys:** Flutter `integration_test`, Maestro (Flutter, React Native, native), Detox, Espresso or XCUITest. One journey per test, seeded data, no fixed sleeps.
 - **Matrix before release:** the cheapest supported phone, the newest OS, a tablet if supported, right-to-left and large text, dark mode, permissions denied, no network, and the release build (not debug).
 - **Backend rules** (Firestore rules, Supabase RLS) are tested against the emulator or a local stack with two users (`backend-and-apis.md` §6).

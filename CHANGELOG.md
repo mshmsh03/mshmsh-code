@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.2.0 (2026-12-01)
+
+- Apps and flows get a screen plan before any styling: each flow with its wrong turns, the navigation model, a screen list and every screen's states, approved with the design (`references/build/screens-and-flows.md`).
+- Screens are checked before they're called done: every planned state seen, every control doing something, the keyboard path walked (`references/build/testing.md` §8, and a new row in "Verify before you say done").
+- `scripts/ui-check.mjs`: presses every button of a local web app in headless Chrome or Edge, checks its links, walks it with Tab, and reports dead controls, broken links, keyboard and focus problems, console errors, 320 px overflow, small targets and basic accessibility (axe when it's installed). Nothing to install; it refuses URLs that aren't local and skips destructive-sounding buttons. Its tests run on GitHub with every push.
+- Flutter: tap-target, label and contrast guideline tests, and overflow tests at 2× text and right to left (checked on Flutter 3.47).
+- Audits look for dead controls: handlers that do nothing, `href="#"`, links to missing pages.
+- Two new test cases: an app that must get a screen plan before any code, and a page whose dead controls must be found by pressing them.
+
 ## 2.1.0 (2026-11-20)
 
 - Screens people look at get a visual direction of their own: 2-3 directions drawn from the subject, the one you pick built, and a check against the looks AI-made apps keep landing on, plus wording rules for buttons, errors and empty screens (`references/concerns/visual-design-and-ux-writing.md`).

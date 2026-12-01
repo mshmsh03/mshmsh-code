@@ -1,6 +1,6 @@
 ---
 name: "mshmsh-code"
-description: "Build, fix and audit software in any language the way a senior engineer does, and make every decision that shapes it with the user: real options, honest trade-offs, a recommendation, their pick. Build mode asks about the problem, users, specs and dev setup, recommends a stack, then designs, plans, sets guardrails (git, types, lint, tests, CI), builds test-first in small slices, solves problems at the root cause, verifies with evidence and ships. Covers web, backend/APIs, mobile, desktop, CLIs, data/AI, games and embedded, plus security, data modeling, UI design, localization/RTL, money and offline sync. Audit mode is a read-only review before launch or handoff, with a verdict and a ranked report. Use whenever the user wants to plan, build, extend, fix or debug any app, site, API, script or tool, weigh options (\"which stack should I use\", \"what are my options\", \"how should I approach this\"), or check code (\"is it safe\", \"audit my code\", \"ready to launch\"), even if they never say \"vibe coding\"."
+description: "Build, fix and audit software in any language the way a senior engineer does, and make every decision that shapes it with the user: real options, honest trade-offs, a recommendation, their pick. Build mode asks about the problem, users, specs and dev setup, recommends a stack, then designs, plans, sets guardrails (git, types, lint, tests, CI), builds test-first in small slices, solves problems at the root cause, verifies with evidence and ships. Covers web, backend/APIs, mobile, desktop, CLIs, data/AI, games and embedded, plus security, data modeling, UX flows and screen states, UI design, localization/RTL, money and offline sync. Audit mode is a read-only review before launch or handoff, with a verdict and a ranked report. Use whenever the user wants to plan, build, extend, fix or debug any app, site, API, script or tool, weigh options (\"which stack should I use\", \"what are my options\"), or check code (\"is it safe\", \"audit my code\", \"ready to launch\"), even if they never say \"vibe coding\"."
 ---
 
 # mshmsh-code
@@ -131,6 +131,7 @@ Details: `references/build/decisions-and-problem-solving.md` §8-10; for bugs, `
 | `references/build/discovery-and-specs.md` | Anything bigger than a quick fix: questions, specs, quality needs, constraints, dev environment, accounts and costs |
 | `references/build/choosing-a-stack.md` | Picking languages, frameworks, databases and hosting for a new project or a new part of one |
 | `references/build/planning.md` | Design doc, prototypes, slicing, plan format, executing a plan, subagents |
+| `references/build/screens-and-flows.md` | Anything with more than one screen or a task people must finish: flows and their wrong turns, navigation, the screen list, every screen's states |
 | `references/build/architecture-and-data.md` | Modules, API shape, errors, idempotency, data modelling, queries, transactions |
 | `references/build/git-and-tooling.md` | Project setup per language, commits, the guard hook, secret deny rules, pre-commit, CI, merge conflicts |
 | `references/build/testing.md` | TDD, test levels, runners per language, mocks, flaky tests, E2E |
@@ -161,7 +162,8 @@ Version numbers, CVE floors and store deadlines in these files are snapshots (la
 **Scripts:**
 - `scripts/scan.sh`: the audit's first-pass lead finder for most languages. It masks secrets, scans the whole git history, and is read-only.
 - `scripts/guard-commands.mjs`: a Claude Code hook that blocks destructive commands, asks before production deploys and publishes, and asks before printing secret files. Setup is in `references/build/git-and-tooling.md` §3.
-- `scripts/tests/`: `node scripts/tests/guard.test.mjs` and `bash scripts/tests/scan.test.sh`. Run both after changing either script.
+- `scripts/ui-check.mjs`: presses every button of a local web app in headless Chrome or Edge, checks its links, walks it with Tab, and reports dead controls, broken links, keyboard and focus problems, console errors, 320 px overflow, small targets and basic accessibility. Node 22+, nothing to install. It presses buttons, so never point it at production; it refuses URLs that aren't local unless told.
+- `scripts/tests/`: `node scripts/tests/guard.test.mjs`, `bash scripts/tests/scan.test.sh` and `node scripts/tests/ui-check.test.mjs`. Run a script's tests after changing it.
 
 **Related skills, when installed:** `interview-me` or `grill-me` (intent), `spec-driven-development`, `domain-modeling`, `doubt-driven-development`, `pre-mortem`, `tdd`; `impeccable` or `unslop-ui` for how a UI looks; `unslop-code`; `claude-api`; and official stack skills (Supabase, Expo, Vercel's React rules, Flutter) when the project uses that stack.
 
@@ -196,6 +198,7 @@ Before claiming done, fixed or passing, run the command that proves it, fresh an
 | Bug fixed | the original reproduction, now passing |
 | The new test works | seen red without the fix, green with it |
 | It works | the running program exercised the way a user would: a browser or device driven and looked at, the CLI run on real input, the API called |
+| A screen works | each planned state seen once (a test or a screenshot), and every control does something the keyboard can reach: `scripts/ui-check.mjs` on the local web app with no FAIL left unexplained, or for Flutter the flow tests, the guideline tests and a keyboard-only run (`references/build/testing.md` §8) |
 | A subagent says success | its diff read and its tests re-run |
 | Requirements met | checked line by line against the spec or plan |
 
@@ -247,7 +250,7 @@ Details: `references/build/security.md`.
 
 **Failure and limits:**
 - No swallowed errors: one error shape, a clear message for the user, the details in logs.
-- Every async view has loading, empty, error and success states.
+- Every screen has its states planned and built: loading, empty, error and success, plus offline and no permission where they can happen. A button with nothing behind it is a bug, not a placeholder.
 - Timeouts on every network call, pagination on every list, size limits on uploads and queries.
 - Flaky or missing internet is normal for mobile, field and shop apps.
 
@@ -319,6 +322,7 @@ Details: `references/build/choosing-a-stack.md`.
 - **Sketch the architecture first:** the parts (clients, services, databases, queues, third-party APIs), how data flows between them, and where the trust boundaries are.
 - **Offer 2-3 approaches as options** and prefer the simplest that meets the goal. Make "done" concrete with mockups, example inputs and outputs, sample API calls or a receipt layout. For tricky business rules (returns, debts, discounts, stock, permissions), a clickable one-file prototype beats any description.
 - **Screens people look at get a visual direction too:** 2-3 directions drawn from the subject (colours, type, a layout sketch, one principle), offered in the first round when the work is mostly one page or screen; the user picks; the plan and the finished screens are checked against the common AI-made looks (`references/concerns/visual-design-and-ux-writing.md`).
+- **Apps and flows get a screen plan before any styling:** each main flow with its wrong turns (bad input, nothing found, offline, no permission, interrupted, done twice), the navigation model, a screen list (each screen's one job, main action, way in and way out) and every screen's states, with the steps of the most frequent task counted. It goes in the design doc and is approved with it (`references/build/screens-and-flows.md`).
 - **MVP = one user job done well,** aimed at the riskiest assumption, with later phases listed but not built.
 - **For projects, nothing is scaffolded, installed or coded until a written design is approved** (`docs/specs/YYYY-MM-DD-<topic>-design.md`). "Sounds good" to an idea in chat is not approval of a design nobody wrote down. Pre-mortem the design before asking for that approval.
 - **Client work:** approvals in writing, a Not Doing list, and trade-offs explained in plain words. These are what you point to when scope creeps.
