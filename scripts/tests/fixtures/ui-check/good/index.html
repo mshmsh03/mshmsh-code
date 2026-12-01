@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A page that works</title>
+<!-- Test page for ui-check.mjs: everything here works, so the check must report nothing. It also
+     holds correct patterns that a naive check gets wrong: tabs moved with arrow keys (only the
+     selected tab is in the Tab order), a focus ring drawn on a child, visually hidden radio
+     buttons that show focus on their label, and smooth scrolling to a link far down. -->
+<style>
+  html { scroll-behavior: smooth; }
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0 auto; padding: 16px; max-width: 40rem; color: #222; background: #fff; }
+  button { font: inherit; padding: 10px 16px; min-height: 44px; }
+  input { font: inherit; padding: 10px; min-height: 44px; box-sizing: border-box; }
+  nav a, summary { display: inline-block; padding: 10px 0; }
+  .mark { width: 44px; height: 44px; padding: 0; border: 0; background: none; display: inline-grid; place-items: center; }
+  .mark:focus-visible { outline: none; }
+  .mark:focus-visible .dot { box-shadow: 0 0 0 3px #222; }
+  .dot { width: 26px; height: 26px; border-radius: 50%; background: #f5c400; }
+  .choice { border: 0; padding: 0; margin: 16px 0; }
+  .choice input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .choice span { display: inline-block; padding: 10px 14px; border: 2px solid #555; }
+  .choice input:focus-visible + span { outline: 3px solid #222; outline-offset: 2px; }
+  .choice input:checked + span { background: #222; color: #fff; }
+  .spacer { height: 1600px; }
+</style>
+</head>
+<body>
+<h1>Kleicha shop</h1>
+<p>Fresh kleicha every morning, 3,000 IQD a box.</p>
+<p><button id="add" onclick="const n = document.getElementById('count'); n.textContent = Number(n.textContent) + 1">Add a box</button> Boxes: <output id="count">0</output></p>
+<p><label for="phone">Phone</label><br><input id="phone" type="tel" autocomplete="tel"></p>
+<div role="tablist" aria-label="Menu">
+  <button role="tab" id="tab-bread" aria-selected="true" aria-controls="panel-bread">Bread</button>
+  <button role="tab" id="tab-kleicha" aria-selected="false" aria-controls="panel-kleicha" tabindex="-1">Kleicha</button>
+</div>
+<div role="tabpanel" id="panel-bread" aria-labelledby="tab-bread">Samoon and tannour bread.</div>
+<div role="tabpanel" id="panel-kleicha" aria-labelledby="tab-kleicha" hidden>Date and walnut kleicha.</div>
+<p><button class="mark" aria-label="About this box" aria-expanded="false" onclick="this.setAttribute('aria-expanded', String(this.getAttribute('aria-expanded') !== 'true'))"><span class="dot"></span></button></p>
+<fieldset class="choice">
+  <legend>Size</legend>
+  <label><input type="radio" name="size" checked><span>Small box</span></label>
+  <label><input type="radio" name="size"><span>Large box</span></label>
+</fieldset>
+<details><summary>Opening hours</summary><p>6am to 2pm, every day.</p></details>
+<div class="spacer"></div>
+<nav><a href="about.html">About the shop</a></nav>
+<script>
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  const select = (tab) => {
+    for (const t of tabs) {
+      const on = t === tab;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+    }
+    tab.focus();
+  };
+  tabs.forEach((tab, i) => {
+    tab.addEventListener("click", () => select(tab));
+    tab.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") select(tabs[(i + 1) % tabs.length]);
+      if (e.key === "ArrowLeft") select(tabs[(i + tabs.length - 1) % tabs.length]);
+    });
+  });
+</script>
+</body>
+</html>
