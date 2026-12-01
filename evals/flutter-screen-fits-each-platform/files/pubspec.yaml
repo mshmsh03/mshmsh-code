@@ -1,0 +1,19 @@
+name: shop
+description: The shop's till and staff app.
+publish_to: none
+version: 0.4.0+7
+
+environment:
+  sdk: ^3.11.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

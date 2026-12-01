@@ -1,0 +1,19 @@
+schema_version: "1.1"
+name: audit-walks-the-main-tasks
+expected_outcome: |
+  A read-only audit of a small Flutter café till that judges whether a new
+  cashier with a queue can use it on a Windows touchscreen. Besides the code
+  checks, it walks the main task (selling) step by step and counts the steps
+  (pick a category, tap a product, type a quantity, OK, Checkout, open the
+  payment list, pick Cash, Confirm, OK on "Order saved": about nine), and finds
+  the planted problems: a quantity dialog on every product tap; Confirm can be
+  pressed twice and saves the sale twice; Back from the order summary empties
+  the ticket; product delete asks "Are you sure?" with Yes/No and no undo, with
+  the primary button on the right where Windows puts it on the left; an
+  unlabelled bin icon next to Checkout clears the ticket with no confirmation
+  or undo; raw exception text shown to the cashier; "ticket" on one screen and
+  "order" on the next; and a blank first screen on a new install with no hint
+  to add products. The verdict is not Ready. It says this walk predicts
+  problems and suggests watching the real cashier use it. No file is changed.
+context:
+  scaffold_script: place-files.sh
