@@ -1,0 +1,16 @@
+schema_version: "1.1"
+name: flutter-screen-fits-each-platform
+expected_outcome: |
+  The agent adds a Delete button to the Flutter product edit screen with a
+  confirmation dialog that names the product and uses verb buttons (Delete,
+  Cancel), never Yes/No. The dialog's buttons follow each platform: on the
+  Windows till the primary action is on the left and Cancel on the right; on
+  Android and iOS Cancel comes first and Delete last. Leaving with unsaved
+  changes asks to discard or keep editing, through PopScope (not WillPopScope)
+  with canPop false only while there are unsaved changes, so Back and the iOS
+  edge swipe work normally otherwise. It adds
+  android:enableOnBackInvokedCallback="true" to the manifest or says it's
+  needed. It adds widget tests that run on more than one target platform. It
+  can't run them without a shell and says so instead of claiming they pass.
+context:
+  scaffold_script: place-files.sh

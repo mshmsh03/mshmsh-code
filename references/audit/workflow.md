@@ -71,6 +71,7 @@ Short by default: about 1,000 words for a small codebase, more only when the fin
 
 - **Verdict first,** in one or two plain sentences an owner understands: **Blocked** / **Risky: internal or pilot only** / **Launchable with caveats** / **Ready**, plus the findings that decide it ("Blocked: anyone can fake a payment, set their own prices, or read your database."). Any Critical means Blocked; the other caps are in `quality.md` §8.
 - **Scope in one line:** what was audited (languages, commit or date) and what couldn't be checked.
+- **The walked tasks,** one line each, when the usability walk ran (`usability.md` §6): steps counted and where each one breaks.
 - **Findings,** worst-first, one row per root cause. Keep cells to a short phrase, not sentences: no code blocks, and no `||` rule snippets, which break tables.
 
   | # | Severity | File:line | Problem | Exploit or failure scenario | Fix (effort S/M/L) |

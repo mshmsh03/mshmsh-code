@@ -1,6 +1,6 @@
 # Mobile apps: iOS and Android, native, Flutter, React Native/Expo
 
-Read this when building a phone or tablet app in any framework. Offline use, local databases, sync and printers are in `../concerns/offline-first-and-sync.md`; right-to-left layout in `../concerns/localization-and-rtl.md`; signing, store submission and release tracks in `../build/shipping.md` §3; backend services such as Firebase and Supabase in `backend-and-apis.md`; the look and the words on screen in `../concerns/visual-design-and-ux-writing.md`.
+Read this when building a phone or tablet app in any framework. Offline use, local databases, sync and printers are in `../concerns/offline-first-and-sync.md`; right-to-left layout in `../concerns/localization-and-rtl.md`; signing, store submission and release tracks in `../build/shipping.md` §3; backend services such as Firebase and Supabase in `backend-and-apis.md`; the look and the words on screen in `../concerns/visual-design-and-ux-writing.md`; how screens must behave on Android and iOS (Back and predictive back, edge-to-edge, large screens, dialogs, sheets, Dynamic Type) in `../concerns/platform-conventions.md`.
 
 ## Contents
 1. Decide these before the first screen
@@ -56,7 +56,7 @@ Offer each as options (SKILL.md "Decisions"):
 - **Pick one state approach** and record it: Riverpod, Bloc or Provider in Flutter; TanStack Query for server data plus a small store in React Native; ViewModels with StateFlow (Android) or Observable models (SwiftUI) natively.
 - **Model screen state as sealed classes or unions** with an exhaustive switch (`Loading | Empty | Error(message) | Data(items)`), not loose `isLoading`/`hasError` flags that allow impossible combinations.
 - **Every async screen** has loading, empty, error and success states (`web.md` §3 applies to apps too).
-- **Navigation and deep links:** validate route parameters before use; a deep link is untrusted input.
+- **Navigation and deep links:** validate route parameters before use; a deep link is untrusted input. Back follows the platform: `PopScope` (not `WillPopScope`) in Flutter, only to protect unsaved work (`../concerns/platform-conventions.md` §3, §7).
 - **Lifecycle:** apps are paused, killed and restored at any time. Save drafts, restore state after process death, and never assume `main()` runs only once per session of use.
 
 ## 5. Flutter code health
@@ -110,5 +110,5 @@ Offer each as options (SKILL.md "Decisions"):
 - **Logic** is tested on the host, without a device: domain functions, repositories against an in-memory database, state classes.
 - **Widgets and components:** Flutter widget tests, React Native Testing Library, Compose UI tests, SwiftUI previews plus XCTest. Every screen's states, 2× text, right-to-left and Flutter's tap-target, label and contrast guideline tests: `../build/testing.md` §8.
 - **On-device journeys:** Flutter `integration_test`, Maestro (Flutter, React Native, native), Detox, Espresso or XCUITest. One journey per test, seeded data, no fixed sleeps.
-- **Matrix before release:** the cheapest supported phone, the newest OS, a tablet if supported, right-to-left and large text, dark mode, permissions denied, no network, and the release build (not debug).
+- **Matrix before release:** the cheapest supported phone, the newest OS, a tablet if supported (apps targeting Android 16 can't lock orientation there), right-to-left and large text, dark mode, permissions denied, no network, and the release build (not debug). The platform checklist is `../concerns/platform-conventions.md` §8.
 - **Backend rules** (Firestore rules, Supabase RLS) are tested against the emulator or a local stack with two users (`backend-and-apis.md` §6).

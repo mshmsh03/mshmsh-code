@@ -1,6 +1,6 @@
 # Desktop apps: Windows, macOS and Linux
 
-Read this when building an app that installs on a computer: Electron, Tauri, Flutter desktop, .NET (WPF, WinUI, WinForms, Avalonia, MAUI), Qt, or native Swift/AppKit. Offline data, sync, printers and scanners are in `../concerns/offline-first-and-sync.md`; right-to-left layout in `../concerns/localization-and-rtl.md` §9; the look and the words on screen in `../concerns/visual-design-and-ux-writing.md`.
+Read this when building an app that installs on a computer: Electron, Tauri, Flutter desktop, .NET (WPF, WinUI, WinForms, Avalonia, MAUI), Qt, or native Swift/AppKit. Offline data, sync, printers and scanners are in `../concerns/offline-first-and-sync.md`; right-to-left layout in `../concerns/localization-and-rtl.md` §9; the look and the words on screen in `../concerns/visual-design-and-ux-writing.md`; Windows and macOS behaviour (keyboard, shortcuts, dialog button order, title bar, settings page, window size) in `../concerns/platform-conventions.md` §5-7.
 
 ## Contents
 1. Decide these first
@@ -75,7 +75,8 @@ Electron apps are a browser with Node attached: a single XSS can become code run
 - **High-DPI and multiple monitors:** test at 100%, 150% and 200% scaling, and moving windows between monitors.
 - **Old or locked-down PCs:** the minimum Windows version you support, missing runtimes, no admin rights, proxies on office networks, and clocks set wrong.
 - **Power and sleep:** laptops sleep mid-operation; tills lose power. Write data in transactions and resume work on wake.
-- **Accessibility:** keyboard navigation, screen readers (Narrator, VoiceOver) through the framework's accessibility APIs, and the OS's text-size settings.
+- **Accessibility:** keyboard navigation, screen readers (Narrator, VoiceOver) through the framework's accessibility APIs, the OS's text-size settings, and high-contrast mode.
+- **Window state:** remember size, position and maximized state between runs, and reopen on a visible monitor when the old one is gone; set a minimum window size.
 
 ## 8. Testing
 

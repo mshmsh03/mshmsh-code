@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.3.0 (2026-12-01)
+
+- Screens behave like their platform: Back and predictive back, edge-to-edge and large screens on Android (Android 16 rules), the edge swipe, sheets, alerts and Dynamic Type on iOS, and the keyboard, shortcuts, dialog button order, title bar and settings page on Windows, with brief notes for macOS and the web. How native a cross-platform app should look is offered as a decision (`references/concerns/platform-conventions.md`).
+- Flutter: adaptive constructors, `PopScope` only while there is unsaved work (it also turns off the iOS edge swipe), Windows dialog order built by the app (`AlertDialog` never reorders), shortcuts, menus and right-click, the `material_ui` / `cupertino_ui` move; and widget tests run per platform with `TargetPlatformVariant` (`references/build/testing.md` §8). Checked on Flutter 3.47.
+- Audits of software people use through screens get a usability walk: the 3-5 main tasks walked as their real users with the steps counted, ten heuristics, platform fit, severity for usability problems, and a five-person test offered for what a walk can't show (`references/audit/usability.md`).
+- Two new test cases: a Flutter screen that must fit Windows, Android and iOS, and an audit of a café till that must walk the cashier's tasks.
+
 ## 2.2.0 (2026-12-01)
 
 - Apps and flows get a screen plan before any styling: each flow with its wrong turns, the navigation model, a screen list and every screen's states, approved with the design (`references/build/screens-and-flows.md`).

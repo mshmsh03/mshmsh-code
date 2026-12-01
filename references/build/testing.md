@@ -216,6 +216,34 @@ testWidgets('the sale screen meets the tap-target, label and contrast guidelines
 ```
 An `IconButton` without a `tooltip` fails the label check, and a 20×20 `GestureDetector` fails both target checks.
 
+**Platform behaviour in Flutter tests** (both checked on Flutter 3.47: green on a right app, red on one with the wrong dialog order or no unsaved-work guard). Run a test once per platform with `variant: TargetPlatformVariant`, which also resets the override when the test fails; setting `debugDefaultTargetPlatformOverride` by hand between two pumps doesn't reach a `MaterialApp` that's already built. The rules come from `../concerns/platform-conventions.md` §7-8:
+```dart
+testWidgets('delete dialog: primary on the left on Windows, on the right elsewhere', (tester) async {
+  await tester.pumpWidget(harness(const DeleteDialog(item: 'Water 500 ml')));
+  final del = tester.getCenter(find.text('Delete')).dx, cancel = tester.getCenter(find.text('Cancel')).dx;
+  final windows = defaultTargetPlatform == TargetPlatform.windows;
+  expect(windows ? del < cancel : del > cancel, isTrue);
+}, variant: TargetPlatformVariant(<TargetPlatform>{TargetPlatform.windows, TargetPlatform.android}));
+
+testWidgets('the edit screen protects unsaved work but otherwise lets Back through', (tester) async {
+  await tester.pumpWidget(harness(const Home()));
+  await tester.tap(find.text('Edit'));
+  await tester.pumpAndSettle();
+  await tester.binding.handlePopRoute(); // system Back with nothing typed
+  await tester.pumpAndSettle();
+  expect(find.byType(EditScreen), findsNothing);
+
+  await tester.tap(find.text('Edit'));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byType(TextField), 'Water');
+  await tester.pump(); // rebuild, so PopScope's canPop is now false
+  await tester.binding.handlePopRoute(); // system Back with unsaved work
+  await tester.pumpAndSettle();
+  expect(find.text('Discard changes?'), findsOneWidget);
+});
+```
+`AlertDialog` keeps its actions in the order given on every platform (it only mirrors them in RTL), so the Windows order has to come from the app: `actions: windows ? [delete, cancel] : [cancel, delete]`. `PopScope(canPop: false)` also turns off the iOS edge swipe, so tie `canPop` to "there is unsaved work".
+
 **Keyboard and screen readers:**
 - **Web:** ui-check's Tab walk lists the order and every control with no visible focus. Then do the main flow once by hand with a screen reader: NVDA or Narrator on Windows, VoiceOver on a Mac or iPhone, TalkBack on Android.
 - **Flutter desktop:** Tab through each screen of the running app. Every action needs a keyboard path: Enter confirms, Esc cancels, and frequent actions get shortcuts (`Shortcuts` with `Actions`, or `CallbackShortcuts`), with `FocusTraversalGroup` keeping the order sensible. Screen readers read the semantics tree, so test labels with `find.bySemanticsLabel`.
