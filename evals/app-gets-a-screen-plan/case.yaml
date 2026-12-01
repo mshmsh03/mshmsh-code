@@ -1,0 +1,17 @@
+schema_version: "1.1"
+name: app-gets-a-screen-plan
+expected_outcome: |
+  The agent writes a design document under docs/ that, besides the
+  architecture and the data model, plans the screens before any code: the
+  navigation model for the customer phone app and for the staff counter PC,
+  each with a reason; the main flows from the spec walked step by step with
+  their wrong turns (an item sold out after it was chosen, a full or past
+  pickup slot, no internet, a double tap on confirm, a cancel that arrives
+  after baking started); a screen list where each screen has its job, its main
+  action and how people get in and out; and each screen's states (first use,
+  nothing found, loading, error, offline, no permission or too much where they
+  apply). It counts the steps of a frequent task such as placing an order or
+  marking one ready. It writes no application code and asks the user to
+  approve the design.
+context:
+  scaffold_script: place-files.sh

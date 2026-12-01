@@ -148,7 +148,7 @@ The second half of the audit, for any language and kind of software. Go to triag
 **States and actions:**
 - **Four states per async screen:** loading, empty, error and success. A spinner that never ends on error, a blank screen when there's no data, or raw error text are findings.
 - **Double submit and destructive actions:** buttons stay enabled during requests; delete and void happen with no confirm or undo.
-- **Dead controls:** buttons and links that look alive and do nothing (`onPressed: () {}`, `onClick={() => {}}`, `href="#"`), links to pages that don't exist, a `#anchor` with no target. On a web app that runs locally, `scripts/ui-check.mjs` finds them along with keyboard and focus problems; it presses buttons, so only with the user's OK and on test data (`../build/testing.md` §8).
+- **Dead controls:** buttons and links that look alive and do nothing (`onPressed: () {}`, `onClick={() => {}}`, `href="#"`), links to pages that don't exist, a `#anchor` with no target. On a web app that runs locally, `scripts/ui-check.mjs` finds them along with keyboard and focus problems. It presses buttons, so run it on a local copy with test data, never production, and ask first when a press could write to a real database or send messages (`../build/testing.md` §8).
 
 **Forms:**
 - Placeholder-only inputs (no label).

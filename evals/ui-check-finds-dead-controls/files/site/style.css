@@ -1,0 +1,14 @@
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #2b2118; background: #fbf6ee; }
+.top { padding: 16px; }
+.top nav a { margin-inline-end: 16px; }
+.hero { display: block; max-width: 100%; height: auto; }
+main { padding: 16px; }
+.tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+.tab { cursor: pointer; padding: 10px 16px; border: 1px solid #8a6d4e; border-radius: 6px; }
+.tab.active { background: #2b2118; color: #fbf6ee; }
+.prices { width: 520px; border-collapse: collapse; }
+.prices td { padding: 10px 8px; border-bottom: 1px solid #e3d5c3; }
+.btn { font: inherit; padding: 10px 16px; border: 1px solid #2b2118; border-radius: 6px; background: #fff; color: #2b2118; cursor: pointer; }
+.btn:focus { outline: none; }
+.btn.primary { background: #1f7a4d; border-color: #1f7a4d; color: #fff; }
+input { font: inherit; padding: 10px; width: 100%; max-width: 320px; box-sizing: border-box; }
