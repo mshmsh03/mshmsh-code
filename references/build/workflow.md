@@ -1,6 +1,6 @@
-# Build workflow: the thirteen steps
+# Build workflow: the steps in order
 
-Read this at the start of any small change or project, and come back to it as the work reaches each step. SKILL.md has what holds for every change (the red flags, verifying, security, the pitfalls, git) and how decisions are offered to the user. This file is the order of work. Most steps end with the file that has their details.
+Read this at the start of any small change or project, and come back to it as the work reaches each step. SKILL.md has what holds for every change (the red flags, verifying, building test-first, debugging, security, the pitfalls, git) and how decisions are offered to the user. This file is the order of work. Most steps end with the file that has their details.
 
 ## Contents
 1. Check that vibe coding fits
@@ -145,27 +145,13 @@ Details: `references/build/planning.md` §5.
 
 ## 10. Build test-first, in small slices
 
-AI-generated code is implementation-first with little testing, so testing has to be a forced step.
-- **Red → green → refactor:**
-  1. Write one test for one behaviour.
-  2. Watch it **fail for the right reason** (the assertion, not an import or compile error).
-  3. Write the least code that passes.
-  4. Refactor on green, as its own commit.
-- **Every bug starts as a failing test** that reproduces it.
-- **Expected values come from an independent source,** never recomputed with the code's own logic.
-- **Mock only what you don't own** (payment gateways, SMS, email, printers). For your own stack, use real local stand-ins: an in-memory or containerized database, the platform's emulators, a local server.
-- **Test the paths that hurt:** money, permissions, sync, migrations, concurrency, and failures (offline, timeout, 500, double submit, bad input). E2E only for critical journeys, with no fixed sleeps.
+This step is in SKILL.md, under "Rules for every change", because it holds for a quick task too: one test for one behaviour, seen failing for the right reason, then the least code that passes.
 
 Details: `references/build/testing.md`.
 
 ## 11. Debugging
 
-- **Reproduce first** with a fast, deterministic loop (a failing test, a curl script, a replayed payload, a CLI call). Ask for raw error text, not paraphrases.
-- **Check what changed:** `git diff`, recent commits, dependency updates, env vars and config. Values baked in at build time (web build variables, mobile build defines) need a rebuild, not a restart.
-- **Form 3-5 ranked hypotheses** with predictions and test one variable at a time. Use tagged temporary logs at boundaries, and drive the real program for UI bugs. If the code used to work, run `git bisect run`.
-- **Fix the source, not the symptom.** When the fix itself is a real choice (a workaround now or a redesign, a patch or a migration), offer it as options.
-- **Close with a short report:** what was wrong, the root cause, the fix, the regression test, and what prevents it next time. Remove the debug logs.
-- **If a third fix fails,** or each fix exposes new coupling, stop patching and discuss the design.
+This step is in SKILL.md as well, under "Rules for every change": reproduce first, check what changed, rank the hypotheses, fix the source.
 
 Details: `references/build/debugging.md`.
 

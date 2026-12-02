@@ -127,7 +127,7 @@ Details: `references/build/decisions-and-problem-solving.md` §8-10; for bugs, `
 
 | Read | When |
 |---|---|
-| `references/build/workflow.md` | Any small change or project, before starting: the thirteen build steps in full |
+| `references/build/workflow.md` | Any small change or project, before starting: the build steps in full |
 | `references/build/decisions-and-problem-solving.md` | The first real decision in a project, any hard trade-off, a big plan to stress-test, or a problem that resists the obvious fix |
 | `references/build/discovery-and-specs.md` | Anything bigger than a quick fix: questions, specs, quality needs, constraints, dev environment, accounts and costs |
 | `references/build/choosing-a-stack.md` | Picking languages, frameworks, databases and hosting for a new project or a new part of one |
@@ -214,6 +214,32 @@ Before claiming done, fixed or passing, run the command that proves it, fresh an
 
   Loosening any check must be announced and justified.
 
+## Build test-first, in small slices
+
+AI-generated code is implementation-first with little testing, so testing has to be a forced step.
+- **Red → green → refactor:**
+  1. Write one test for one behaviour.
+  2. Watch it **fail for the right reason** (the assertion, not an import or compile error).
+  3. Write the least code that passes.
+  4. Refactor on green, as its own commit.
+- **Every bug starts as a failing test** that reproduces it.
+- **Expected values come from an independent source,** never recomputed with the code's own logic.
+- **Mock only what you don't own** (payment gateways, SMS, email, printers). For your own stack, use real local stand-ins: an in-memory or containerized database, the platform's emulators, a local server.
+- **Test the paths that hurt:** money, permissions, sync, migrations, concurrency, and failures (offline, timeout, 500, double submit, bad input). E2E only for critical journeys, with no fixed sleeps.
+
+Details: `references/build/testing.md`.
+
+## Debugging
+
+- **Reproduce first** with a fast, deterministic loop (a failing test, a curl script, a replayed payload, a CLI call). Ask for raw error text, not paraphrases.
+- **Check what changed:** `git diff`, recent commits, dependency updates, env vars and config. Values baked in at build time (web build variables, mobile build defines) need a rebuild, not a restart.
+- **Form 3-5 ranked hypotheses** with predictions and test one variable at a time. Use tagged temporary logs at boundaries, and drive the real program for UI bugs. If the code used to work, run `git bisect run`.
+- **Fix the source, not the symptom.** When the fix itself is a real choice (a workaround now or a redesign, a patch or a migration), offer it as options.
+- **Close with a short report:** what was wrong, the root cause, the fix, the regression test, and what prevents it next time. Remove the debug logs.
+- **If a third fix fails,** or each fix exposes new coupling, stop patching and discuss the design.
+
+Details: `references/build/debugging.md`.
+
 ## Security
 
 - **Secrets stay on servers and out of repos.** Anything shipped to a browser, phone, desktop app or public repo is public: web build-time variables (`NEXT_PUBLIC_`, `VITE_`, `EXPO_PUBLIC_` and the like), mobile build defines, bundled config files, app binaries and container images. Paid and privileged keys go behind a server endpoint, or a provider's own client path that protects them (for example Firebase AI Logic with App Check enforced). If you're about to type a literal key into a file, stop. A leaked key is rotated, not just deleted.
@@ -282,7 +308,7 @@ Details: `references/build/git-and-tooling.md`.
 
 Step up a size if a "small change" turns out to touch auth, sync, the schema or a public API.
 
-**For a small change or a project, read `references/build/workflow.md` before you start.** It has the thirteen steps in full. This is the map, with the part of each step that must not be skipped:
+**For a small change or a project, read `references/build/workflow.md` before you start.** It has the steps in full. This is the map, with the part of each step that must not be skipped:
 
 | Step | Never skipped |
 |---|---|
@@ -295,12 +321,12 @@ Step up a size if a "small change" turns out to touch auth, sync, the schema or 
 | 7. Guardrails on day one | `.gitignore` first, then strict types, lint, a test runner, pre-commit hooks and CI, scaled to what is being built |
 | 8. Living context file | `CLAUDE.md` or `AGENTS.md` holds the exact commands, the conventions and the gotchas, and is read first in every session |
 | 9. Context hygiene and subagents | Reset only at task boundaries, with a handoff; a subagent gets a full brief and its claims are verified |
-| 10. Build test-first, in small slices | One test for one behaviour, seen failing for the right reason, then the least code that passes |
-| 11. Debugging | Reproduce first, check what changed, rank the hypotheses, fix the source, and stop patching after a third failed fix |
+| 10. Build test-first, in small slices | In full above, under "Rules for every change": it holds for a quick task too |
+| 11. Debugging | In full above as well, for the same reason |
 | 12. Review and refactor | Review your own diff as a stranger would, on five axes; refactor only on green |
 | 13. Ship and maintain | Preview before production, production only when the user asks, error reporting proven, a rollback plan, an audit before launch |
 
-A quick task skips the ceremony, not the care: a bug still starts as a failing test that reproduces it, the fix still goes to the source and not the symptom, and you still review your own diff before presenting it.
+A quick task skips the ceremony, not the care: the test is written and seen failing before the code changes, the fix goes to the source and not the symptom, and you review your own diff as a stranger would before presenting it.
 
 # Audit workflow
 
