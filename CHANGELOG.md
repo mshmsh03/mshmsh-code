@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.1 (2026-12-02)
+
+- The repo is also a Claude plugin (`.claude-plugin/plugin.json`), listed in the marketplace `mshmsh03/mshmsh-skills`. Added there in the Claude app with Sync automatically on, the skill updates itself on every change to main, with no zip to upload; in Claude Code it updates with the marketplace's auto-update. The plugin file sets no version on purpose: each commit is then a new version, so every change reaches people. The zip and `npx skills add` still work.
+
 ## 2.6.0 (2026-12-02)
 
 mshmsh-visual-design became graphic design only, so how screens look now lives entirely here. What it had and this skill lacked moved over:

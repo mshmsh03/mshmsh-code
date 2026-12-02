@@ -14,7 +14,18 @@ It's tuned for real client work, including Kurdish and Arabic right-to-left, IQD
 
 ## Install
 
-**Claude Code (recommended: the full version, with the guard hook)**
+**Claude app, updating itself:** go to Customize > Plugins > Add > Add marketplace, enter `mshmsh03/mshmsh-skills`, turn on Sync automatically, and install mshmsh-code from it. Every new version arrives by itself. It shows up as `mshmsh-code:mshmsh-code`. If you uploaded the zip before, delete that copy so the skill doesn't load twice.
+
+**Claude Code, as a plugin that updates itself:**
+
+```bash
+claude plugin marketplace add mshmsh03/mshmsh-skills
+claude plugin install mshmsh-code@mshmsh-skills
+```
+
+Then turn on updates once: type `/plugin`, open the Marketplaces tab, pick mshmsh-skills and turn auto-update on (it is off by default for marketplaces outside Anthropic's). Without it, `claude plugin update mshmsh-code@mshmsh-skills` gets the newest version. Use the plugin or the plain skill below, not both.
+
+**Claude Code, as a plain skill (the full version, with the guard hook)**
 
 ```bash
 npx skills add mshmsh03/mshmsh-code
@@ -27,7 +38,7 @@ Or by hand: download this repo and put the folder at
 
 Restart Claude Code, then type `/mshmsh-code`, or just describe what you want ("build me an app for my friend's pharmacy", "which database should I use?", "this bug keeps coming back", "is my app safe to launch?").
 
-**Claude app:** download [mshmsh-code.zip](https://github.com/mshmsh03/mshmsh-code/releases/download/latest/mshmsh-code.zip) and upload it in the app's skill settings. It is rebuilt every time this repo changes. Hooks and slash commands only exist in Claude Code.
+**Claude app, by hand:** download [mshmsh-code.zip](https://github.com/mshmsh03/mshmsh-code/releases/download/latest/mshmsh-code.zip) and upload it in the app's skill settings. It is rebuilt every time this repo changes. Hooks and slash commands only exist in Claude Code.
 
 **Renamed:** this skill was called `vibe-code` until 2026-11-19. If you installed the old one, delete that folder (or remove the old skill in the app) so the two don't both load.
 
@@ -108,8 +119,9 @@ GitHub runs all three script test suites and a SKILL.md check on every push and 
 
 ## Update
 
-- Claude Code: run the install command again, `npx skills add mshmsh03/mshmsh-code`. It replaces the old version.
-- Claude app: download [mshmsh-code.zip](https://github.com/mshmsh03/mshmsh-code/releases/download/latest/mshmsh-code.zip) again and upload it in place of the old one.
+- Installed from the marketplace `mshmsh03/mshmsh-skills`: nothing to do in the Claude app when Sync automatically is on. In Claude Code, auto-update (turned on once in `/plugin`) brings it, or run `claude plugin update mshmsh-code@mshmsh-skills`.
+- Claude Code, plain skill: run the install command again, `npx skills add mshmsh03/mshmsh-code`. It replaces the old version.
+- Claude app, by hand: download [mshmsh-code.zip](https://github.com/mshmsh03/mshmsh-code/releases/download/latest/mshmsh-code.zip) again and upload it in place of the old one.
 
 What changed is in [CHANGELOG.md](CHANGELOG.md).
 

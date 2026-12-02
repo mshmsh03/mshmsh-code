@@ -1,0 +1,19 @@
+{
+  "name": "mshmsh-code",
+  "description": "Build, fix and audit software in any language the way a senior engineer does, with every decision that shapes it offered as real options and a recommendation.",
+  "author": {
+    "name": "mshmsh03",
+    "url": "https://github.com/mshmsh03"
+  },
+  "homepage": "https://github.com/mshmsh03/mshmsh-code",
+  "repository": "https://github.com/mshmsh03/mshmsh-code",
+  "license": "MIT",
+  "keywords": [
+    "coding",
+    "code-review",
+    "security-audit",
+    "tdd",
+    "ui-ux",
+    "rtl"
+  ]
+}
