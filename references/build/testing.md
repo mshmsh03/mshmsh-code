@@ -10,7 +10,7 @@ Read this when writing or reviewing tests, in any language. SKILL.md "Build test
 5. Flaky tests, waiting and time
 6. E2E, failure paths and RTL
 7. Red flags and excuses to reject
-8. Checking screens: states, controls and the keyboard
+8. Checking screens: states, controls, the keyboard, scrolling
 
 ---
 
@@ -166,7 +166,7 @@ Read this when writing or reviewing tests, in any language. SKILL.md "Build test
 - "Tests pass, so it's good." (Not if the tests are fake.)
 - "Duplicates are rare." (They cluster exactly when retries spike.)
 
-## 8. Checking screens: states, controls and the keyboard
+## 8. Checking screens: states, controls, the keyboard, scrolling
 
 "It works" for a screen means a person can use it: each planned state appears, every control does something, and the keyboard and screen readers reach everything. Unit tests don't show that; these checks do. The states come from the screen plan (`screens-and-flows.md` §6).
 
@@ -248,10 +248,24 @@ testWidgets('the edit screen protects unsaved work but otherwise lets Back throu
 - **Web:** ui-check's Tab walk lists the order and every control with no visible focus. Then do the main flow once by hand with a screen reader: NVDA or Narrator on Windows, VoiceOver on a Mac or iPhone, TalkBack on Android.
 - **Flutter desktop:** Tab through each screen of the running app. Every action needs a keyboard path: Enter confirms, Esc cancels, and frequent actions get shortcuts (`Shortcuts` with `Actions`, or `CallbackShortcuts`), with `FocusTraversalGroup` keeping the order sensible. Screen readers read the semantics tree, so test labels with `find.bySemanticsLabel`.
 
+**Scrolling, motion and dialogs, with real input.** Bugs in smooth scrolling, scroll restore and focus return depend on timing, so reading the code or calling `window.scrollTo` in a test won't find them. Drive a real browser with real input and watch what happens:
+- Send real events through the browser's DevTools protocol: Playwright's `page.mouse.wheel()`, `page.keyboard.press('Escape')`, clicks, `page.goBack()`. Or use CDP directly: `Input.dispatchMouseEvent` with `type: 'mouseWheel'`.
+- Record `scrollY` on every frame (`requestAnimationFrame` in `page.evaluate`) during and after the action. A jump of hundreds of pixels in one frame, or a page that keeps moving after it should have stopped, shows up there and nowhere else.
+- The cases worth having for any site with a glide or a menu:
+  - a wheel turn, then a link click while the page is still gliding: the new page must stay at the top;
+  - a wheel turn, then Back: the page lands where it was and stays there;
+  - the wheel over an open menu: the page behind doesn't move;
+  - closing the menu with the X, a tap outside and Esc, from halfway down: the scroll position stays the same;
+  - an `#anchor` link: the page lands below the sticky header and focus is on the target;
+  - reduced motion (`page.emulateMedia({ reducedMotion: 'reduce' })`): no glide at all.
+- **Compare against a baseline, not a guessed number.** Run the same steps with and without the condition (Back after a glide vs Back with no glide) and compare the two. Browsers restore scroll positions in ways you won't predict; a test that expects `scrollY === 0` after Back fails on a correct page. Normalize URLs before comparing them (`/en` and `/en/` are the same page).
+- **Prove the bug before fixing it:** run the test against the unchanged site, or the live one, and see it fail. When the feature came from another project, run it against that project too: it usually has the same gap.
+
 **Before calling a screen done:**
 - each planned state seen once, in a test or a screenshot
 - every control does something: ui-check with no FAIL left unexplained, or the Flutter flow tests and the empty-handler search clean
 - the guideline tests green
 - the main flow done once with the keyboard only
+- on a page with smooth scrolling, a menu or dialogs: the scroll cases above, each with real input
 
 Say which of these didn't run.

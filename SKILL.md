@@ -200,7 +200,7 @@ Before claiming done, fixed or passing, run the command that proves it, fresh an
 | Bug fixed | the original reproduction, now passing |
 | The new test works | seen red without the fix, green with it |
 | It works | the running program exercised the way a user would: a browser or device driven and looked at, the CLI run on real input, the API called |
-| A screen works | each planned state seen once (a test or a screenshot), and every control does something the keyboard can reach: `scripts/ui-check.mjs` on the local web app with no FAIL left unexplained, or for Flutter the flow tests, the guideline tests and a keyboard-only run (`references/build/testing.md` §8), and on each platform it ships to, back, dialogs, safe areas and the keyboard behave the platform's way (`references/concerns/platform-conventions.md` §8) |
+| A screen works | each planned state seen once (a test or a screenshot), and every control does something the keyboard can reach: `scripts/ui-check.mjs` on the local web app with no FAIL left unexplained, or for Flutter the flow tests, the guideline tests and a keyboard-only run (`references/build/testing.md` §8), and on each platform it ships to, back, dialogs, safe areas and the keyboard behave the platform's way (`references/concerns/platform-conventions.md` §8); with smooth scrolling, a menu or dialogs, the scroll stays where it should under real wheel, Back and Esc (`references/build/testing.md` §8) |
 | A subagent says success | its diff read and its tests re-run |
 | Requirements met | checked line by line against the spec or plan |
 

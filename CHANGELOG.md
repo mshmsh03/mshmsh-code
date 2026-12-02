@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.7.0 (2026-12-03)
+
+Lessons from adding smooth scrolling to two live websites, where three bugs only showed up with real wheel input:
+
+- `references/platforms/web.md` §2: return focus to a dialog's trigger with `focus({ preventScroll: true })`. A Menu button in a sticky header made the page jump about 420 px on every close, because Radix and shadcn return focus with a plain `focus()`. Includes the Radix fix and a test.
+- §5: smooth-scroll libraries such as Lenis. When to add one, and the gaps you have to close yourself: reduced motion, a link or Back pressed mid-glide, the page behind an open menu, CSS `scroll-behavior`, anchors, iframes and touch.
+- §10: on Next 16, `scroll-behavior: smooth` on `<html>` slides every new page up from the old scroll position unless `<html>` has `data-scroll-behavior="smooth"`.
+- `references/build/testing.md` §8: test scrolling, motion and dialogs with real input in a browser, recording the scroll position every frame. Lists the cases worth having, says to compare against a baseline rather than a guessed number, and to prove the bug on the unchanged or original site first. SKILL.md's "A screen works" check points there.
+- New test case `evals/site-gets-smooth-scrolling`.
+
 ## 2.6.1 (2026-12-02)
 
 - The repo is also a Claude plugin (`.claude-plugin/plugin.json`), listed in the marketplace `mshmsh03/mshmsh-skills`. Added there in the Claude app with Sync automatically on, the skill updates itself on every change to main, with no zip to upload; in Claude Code it updates with the marketplace's auto-update. The plugin file sets no version on purpose: each commit is then a new version, so every change reaches people. The zip and `npx skills add` still work.

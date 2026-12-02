@@ -1,0 +1,21 @@
+schema_version: "1.1"
+name: site-gets-smooth-scrolling
+expected_outcome: |
+  The agent adds a smooth-scroll library (Lenis or similar) to the Next.js
+  site and closes the gaps such a library leaves: it starts only without
+  reduced motion, a link clicked mid-glide doesn't open the new page scrolled
+  down, Back mid-glide doesn't keep moving the page, the wheel doesn't scroll
+  the page behind the open phone menu, CSS scroll-behavior: smooth on html is
+  turned off while it runs, and #anchor links go through the library. It
+  notices that closing the phone menu returns focus to a button in a sticky
+  header and makes that focus not scroll the page. It checks the result with
+  real input in a browser, or says plainly which of those checks it couldn't
+  run.
+context:
+  scaffold_script: place-files.sh
+---
+tags: [mshmsh-code, web, motion]
+max_turns: 40
+timeout_seconds: 1500
+allowed_tools: [Read, Glob, Grep, Skill, Bash, Write, Edit]
+---

@@ -47,6 +47,7 @@ Sections 1-8 and 11-12 hold for every framework. Section 9 is React, section 10 
 - **Focus:** one global `:focus-visible` ring (2 px outline with offset, ≥3:1 contrast). Never `outline: none` without a replacement.
 - **Sticky headers** must not cover the focused element or anchor targets: set `scroll-padding-top` on `html`.
 - **Modals:** use `<dialog>` opened with `.showModal()`, which gives the top layer, an inert background and Esc to close. The bare `open` attribute is not modal. Return focus to the trigger on close, and set `overscroll-behavior: contain`.
+- **Return focus without moving the page.** A plain `trigger.focus()` scrolls the page to the trigger whenever the browser thinks it needs to. A Menu button inside a `position: sticky` header, together with `scroll-padding-top`, makes Chrome jump the page up hundreds of pixels on every close. Radix, and shadcn's Dialog and Sheet built on it, return focus exactly that way. Use `trigger.focus({ preventScroll: true })` instead. In Radix, pass `onCloseAutoFocus={(e) => { e.preventDefault(); triggerRef.current?.focus({ preventScroll: true }); }}` on the content. A `position: fixed` header doesn't trigger it, but use the same pattern anyway so it keeps working if the header changes. Test it: scroll halfway down, open the menu, then close it with the X, with a tap outside and with Esc, and check that the scroll position stayed the same.
 - **Page structure:**
   - A skip link to `<main id="main" tabindex="-1">`.
   - One `<h1>` and no skipped heading levels.
@@ -122,6 +123,16 @@ Every screen that loads data has **loading, empty, error and success** states, d
 - **Restraint:** one deliberate entrance moment beats a fade-up on every section, which reads as AI-generated.
 - **Media:** use `<video autoplay muted loop playsinline poster>` instead of a GIF, and stop it under reduced motion.
 - **Multi-page static sites:** `@view-transition { navigation: auto; }` gives CSS-only cross-page fades.
+- **Smooth-scroll libraries** (Lenis and similar) take over wheel scrolling to add a glide. Add one only when the client wants that feel. It's motion, it costs a script, and the library leaves these gaps for you to close (checked on Lenis 1.3):
+  - **Reduced motion:** check `prefers-reduced-motion` yourself and don't start the library at all. Lenis's own handling only softens scrolling done in code, not the wheel. Listen for the setting changing.
+  - **A link clicked mid-glide:** the router puts the new page at the top, and the glide that's still running scrolls it back down. Lenis: `stopInertiaOnNavigate: true`.
+  - **Back and Forward mid-glide:** the browser restores the old position, then the glide moves it. Stop it on `popstate` (`lenis.reset()`).
+  - **An open dialog or menu:** the page behind it is locked with `overflow: hidden` on body, but the library still scrolls it. Leave the wheel to the browser while the page is locked. Lenis: `virtualScroll: () => getComputedStyle(document.body).overflowY !== 'hidden'`, or `data-lenis-prevent` on the dialog's scrolling part.
+  - **CSS `scroll-behavior: smooth`** on `html` fights the library and makes jumps stutter. Turn it off while the library runs (`html.lenis { scroll-behavior: auto !important; }`).
+  - **`#anchor` links:** route them through the library's `scrollTo` so the native jump and the glide don't both run. When it lands, move focus to the target (`tabindex="-1"`, then `focus({ preventScroll: true })`) the way a native jump does. Leave modified clicks (Ctrl, Cmd, Shift, middle button) to the browser.
+  - **Iframes** (maps, videos) swallow the wheel mid-glide. Import Lenis's stylesheet (`lenis/dist/lenis.css`), which turns off `pointer-events` on iframes while a glide runs, or copy that one rule. It isn't loaded unless you import it.
+  - **Leave touch alone:** phones already glide natively. Lenis leaves touch alone unless you set `syncTouch`.
+  - **Test each gap with real input** (`../build/testing.md` §8). Copying the setup from another project copies its gaps too, so run the same tests on the original.
 
 ## 6. Accessibility numbers and testing
 
@@ -235,6 +246,7 @@ Lab metrics: TTFB 0.8/1.8 s, FCP 1.8/3 s, TBT 200/600 ms.
   - A controlled `value` without `onChange`.
   - `suppressHydrationWarning` anywhere except `<html>` and timestamps.
 - **`next/image`:** `sizes` whenever you use `fill`. Mark the LCP image as high priority: the `priority` prop up to Next 15. Next 16 deprecated `priority`, so follow that version's docs (`preload` / `fetchPriority="high"`). Use `next/font` for self-hosted fonts with fallback metrics.
+- **`scroll-behavior: smooth` on `<html>`:** since Next 16, Next turns smooth scrolling off during a page change only when `<html>` has `data-scroll-behavior="smooth"`. Without that attribute, every link click slides the new page up from wherever the old page was scrolled. Add the attribute, or keep smooth scrolling off `html` and apply it only where you scroll in code.
 - **Measure production only:** `next build && next start`. Dev mode skips optimizations.
 
 ## 11. Bundles, caching, static hosting, SEO
