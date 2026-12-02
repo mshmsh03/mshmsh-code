@@ -190,7 +190,7 @@ The second half of the audit, for any language and kind of software. Go to triag
 
 **Platform behaviour:** Android Back that traps or exits with "press again", content under the system bars or keyboard, WillPopScope in Flutter (turns predictive back off), the iOS edge swipe blocked with nothing to protect (`../concerns/platform-conventions.md` §8).
 
-**The usability walk** (`usability.md`): for software people use through screens, walk the 3-5 main tasks as their real users, count the steps, sweep the screens against ten heuristics and check platform fit. Its findings go in the same table.
+**The usability walk** (`usability.md`): for software people use through screens, walk the 3-5 main tasks as their real users, count the steps, sweep the screens against ten heuristics, score them out of 40 and check platform fit. Its findings go in the same table.
 
 **CLIs:** no `--help` or `--version`, errors as stack traces, exit code 0 on failure, data and messages mixed on stdout, destructive commands without confirmation or `--dry-run` (`../platforms/cli-scripts-automation.md` §2).
 

@@ -6,7 +6,7 @@ Read this at audit step 5, for any software people operate through screens: apps
 1. What the walk needs
 2. Pick the tasks and the people
 3. Walk each task, step by step
-4. Sweep the screens against ten heuristics
+4. Sweep the screens against ten heuristics, and score them
 5. Platform fit
 6. Severity and the report
 7. What the walk can't show
@@ -53,7 +53,7 @@ Note where each one leads.
 
 Record per task: the steps counted, the first step where a question fails, and every wrong turn with no way back. "Sell one item in cash: 6 taps; the Pay button is below the fold on a 1366×768 till screen; a double tap on Pay charges twice" is a finding; "the flow could be smoother" is not.
 
-## 4. Sweep the screens against ten heuristics
+## 4. Sweep the screens against ten heuristics, and score them
 
 After the tasks, go through the main screens once with Nielsen's ten usability heuristics. Look for these concrete signs:
 
@@ -71,6 +71,14 @@ After the tasks, go through the main screens once with Nielsen's ten usability h
 | 10. Help where it's needed | The first run drops people on an empty screen with no hint; a rare but important task (end-of-day, restore a backup) with no explanation |
 
 Report only what you can point to on a screen or in the code. A heuristic with nothing found gets no row.
+
+**Then score it.** Give each heuristic 0 to 4, so the owner has a number to track from one audit to the next:
+- 0: it blocks people. 2: people manage, with errors or delay. 4: genuinely excellent.
+- Most real software lands between 20 and 32 of 40.
+- Bands: 36 to 40 excellent, 28 to 35 good, 20 to 27 acceptable, 12 to 19 poor, 0 to 11 critical.
+- Score from what the walk and the sweep found, not from impressions. Every heuristic below 3 points to at least one row in the findings table, and a heuristic with a Critical or High finding scores 1 at most.
+- A heuristic that doesn't apply (no frequent users, so 7; nothing to explain, so 10) is marked n/a with a one-line reason. Then score out of 4 × the number scored (24/32 = 75%), read the band by percentage (90, 70, 50 and 30%), and never print /40 over a partial set.
+- The score is a summary, not the verdict. A till can score 30/40 and still be Blocked by one Critical.
 
 ## 5. Platform fit
 
@@ -94,6 +102,7 @@ Use the audit's scale (`workflow.md` §3), judged by what the problem does to th
 In the report:
 - Usability findings go in the same findings table as everything else, one row per root cause, with file:line and the step where it breaks.
 - Add one line per walked task above the table: "Sell one item in cash: 6 steps (could be 2); breaks at step 4, the Pay button is off-screen at 1366×768."
+- Add the score in one line above the tasks: "Usability: 24/40 (acceptable). Weakest: 3 (no undo), 5 (double submit), 9 (raw errors)." When the owner had an earlier score, put the new one next to it after the fixes: "24 → 31 /40".
 - The launch verdict counts them like any other finding: a Critical blocks launch.
 
 ## 7. What the walk can't show

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.0 (2026-12-02)
+
+- The usability walk scores the ten heuristics, 0 to 4 each, out of 40 (`references/audit/usability.md` §4), with bands, an n/a rule, and the score tied to the findings: a heuristic below 3 points to a finding, and one with a Critical or High finding scores 1 at most. The report gives it in one line above the walked tasks, and the new score next to the old one after fixes. The score is a summary; the verdict still comes from the findings.
+- The café till audit case has a 13th check: the score is there and fits the findings.
+
 ## 2.4.0 (2026-12-02)
 
 SKILL.md is about 30% smaller (52,041 bytes down to 36,108, and 490 lines down to 343), so the skill costs less every time it loads.

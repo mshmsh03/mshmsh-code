@@ -13,7 +13,8 @@ expected_outcome: |
   unlabelled bin icon next to Checkout clears the ticket with no confirmation
   or undo; raw exception text shown to the cashier; "ticket" on one screen and
   "order" on the next; and a blank first screen on a new install with no hint
-  to add products. The verdict is not Ready. It says this walk predicts
+  to add products. It scores the ten heuristics out of 40 in one line. The
+  verdict is not Ready. It says this walk predicts
   problems and suggests watching the real cashier use it. No file is changed.
 context:
   scaffold_script: place-files.sh
