@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.6.0 (2026-12-02)
+
+mshmsh-visual-design became graphic design only, so how screens look now lives entirely here. What it had and this skill lacked moved over:
+
+- `references/concerns/visual-design-and-ux-writing.md` §9: screens that operate (dashboards, tills, admin): the one question per screen, a face for the product, fixed type sizes, colour on data, KPIs as type, data truth, charts, tables, loading and error states, the till rules, and phone and tablet layouts.
+- §10: pages that persuade (landing, restaurant, company): the first screen, the action in place, the idea grown from the client with the competitor test, type and section spacing, one live thing, designed endings, no invented proof.
+- `references/concerns/localization-and-rtl.md`: the full list of Google fonts checked against every Sorani letter (21 that pass), and the popular ones that don't (Cairo, Almarai, Tajawal, Readex Pro and others).
+
 ## 2.5.0 (2026-12-02)
 
 - The usability walk scores the ten heuristics, 0 to 4 each, out of 40 (`references/audit/usability.md` §4), with bands, an n/a rule, and the score tied to the findings: a heuristic below 3 points to a finding, and one with a Critical or High finding scores 1 at most. The report gives it in one line above the walked tasks, and the new score next to the old one after fixes. The score is a summary; the verdict still comes from the findings.

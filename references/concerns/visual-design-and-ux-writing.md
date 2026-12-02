@@ -13,6 +13,8 @@ If the project already has a brand, a design system or an approved mockup, follo
 6. Restraint and the quality floor
 7. Check the real screen
 8. UX writing
+9. Screens that operate: dashboards, tills and admin
+10. Pages that persuade: landing, restaurant, company
 
 ## 1. Start from the subject
 
@@ -78,3 +80,40 @@ Words are part of the design, and each one has a job.
 - **Empty screens point to the next action:** "No products yet. Add your first product."
 - **Sentence case, active voice, no filler.** Describe what something does instead of selling it, and match the tone to the brand and its audience.
 - Every user-facing string goes through translation files from the first screen (`localization-and-rtl.md`).
+
+## 9. Screens that operate: dashboards, tills and admin
+
+Screens people work in every day follow convention for layout and controls; the product's own character goes into the type, the palette, the density and one signature element. A till is still an operating screen when its brand is loud.
+
+- **Name the screen's one question** ("Did today's sales come in?") and put the answer at the top, with its action beside it. Blocks below answer the next questions.
+- **Give the product a face:** a ground or frame tinted from its world, the brand colour on the main data element or the frame, and one element only this product has (a sell-out strip for a bakery, the live order drawn as a thermal receipt for a till). The stock kit look (white 12px cards on #f8f8f8 with Inter) is the main complaint about generated dashboards.
+- **Type:** fixed sizes, not fluid ones. About 6 sizes (12/14/16/18/24/32), 3 weights, bold for one job (money or the title). No heading over 32px, and no figure at 48px or more unless it is *the* number (a till's total). 11px is the floor for tiny labels.
+- **Colour on data, not chrome.** Tinted neutrals and one accent are the floor. No dark or saturated sidebar on a light canvas. Nav rows around 32px, icons 16px, labels 14px.
+- **KPIs are type, not tiles:** values 16 to 40px (the answer figure biggest), grey sentence-case labels above, units as a smaller suffix, no icon circles, no sparklines. Delta colour means good or bad, not up or down (rising costs are bad), and zero change is grey. Use "+4 (new)" when the previous value was zero.
+- **Data truth:** totals and deltas computed from the values shown, every relative number names its baseline, fixed decimals per kind (IQD 0, percentages 1).
+- **Charts:** one series (three at most), 2px lines, no markers, 3 to 5 faint gridlines, round ticks, no legend for one series, real events annotated.
+- **Tables:** rows around 45px, headers 12px grey sentence case, no zebra stripes, numbers right-aligned (inline end) and tabular, one status mark per row, row actions in one trailing column.
+- **States:** real zeros printed, missing values as a dash, loading as the final layout with flat grey bars at real size (no shimmer, no layout shift), errors inside the failed block with Retry.
+- **Tills (POS):**
+  - Count the taps per item and remove any that aren't needed (one shop went from 3 taps to 2: a size tap adds the item).
+  - One filled accent button per view: the next step.
+  - Targets 48px or more on everything used while selling.
+  - Money in a tabular face.
+  - Count badges are neutral, never red. Red is only for the truly bad state.
+  - A failed print stays on screen with "Print again".
+  - Kiosk wording never mentions hardware the shop doesn't have.
+  - Tools built for hundreds of products (search, tile-size controls) look generic on a seven-item menu.
+- **Phone and tablet:** the sidebar becomes a top bar with a full-screen menu or a bottom bar of 4 to 5 items, tables become two-line rows below about 640px (fields move to line 2, never dropped), and actions move up.
+
+## 10. Pages that persuade: landing, restaurant, company
+
+Here the design is the argument, so everything may vary.
+
+- **The first screen says what this is** (the name and what it does, or what, when and where for an event), with a real action on it.
+- **The primary action works in place:** a restaurant's real menu and order, call and directions, not a "View menu" link to somewhere else.
+- **One idea, grown from the client:** list 8 to 12 things only this client has (the name and its meaning, the street and how it looks, its materials and colours, its rituals and hours, its numbers, its printed things). Then fill in "On this page, [one of those] becomes [the device]". Swap in the nearest competitor: if the sentence still works, it's a category idea, not theirs.
+- **Type:** 2 to 3 sizes do the visible work, 5 at most. Display at least 4x the body size on desktop, a phone headline around 40px (32 to 59), body 17 to 19px. Headlines stay within 2 lines and about 32 characters at every width.
+- **Sections** sit 120 to 240px apart on desktop and 72 to 112px on phones. Neighbours never share a layout. Alternate dense and calm, picture and type, light and dark, with one deliberate rest per page.
+- **One live thing:** one real interaction from the idea (pick a size and the whole price board changes; set the loan and read the real monthly figure). It needs real content, works by thumb, has a no-JS fallback, and never blocks reading.
+- **Endings are designed:** the name at full width, a closing scene, or one quiet line, not a footer dumped in link columns.
+- **Show, don't claim:** the product doing its job, the real menu, the real numbers. No invented testimonials, customer counts or ratings.
