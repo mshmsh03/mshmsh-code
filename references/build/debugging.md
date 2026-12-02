@@ -1,6 +1,6 @@
 # Debugging: a method, not guesses
 
-Read this when something is broken and the first obvious fix didn't work, in any language. SKILL.md Build §11 has the short version; `decisions-and-problem-solving.md` §8 covers problem-solving in general (and what to do first when production is on fire: stabilize, then debug).
+Read this when something is broken and the first obvious fix didn't work, in any language. SKILL.md "Debugging" has the short version; `decisions-and-problem-solving.md` §8 covers problem-solving in general (and what to do first when production is on fire: stabilize, then debug).
 
 ## The rule
 

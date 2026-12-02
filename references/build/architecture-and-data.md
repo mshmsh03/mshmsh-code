@@ -1,6 +1,6 @@
 # Architecture, APIs, errors and data
 
-Read this when choosing structure, designing a module or API, or sketching the data model, in any language. SKILL.md Build §6 has the short version. Choosing the stack itself is in `choosing-a-stack.md`; servers, jobs and backend services in `../platforms/backend-and-apis.md`; offline and sync in `../concerns/offline-first-and-sync.md`.
+Read this when choosing structure, designing a module or API, or sketching the data model, in any language. `workflow.md` §6 has the short version. Choosing the stack itself is in `choosing-a-stack.md`; servers, jobs and backend services in `../platforms/backend-and-apis.md`; offline and sync in `../concerns/offline-first-and-sync.md`.
 
 ## Contents
 1. Modules that stay easy to change

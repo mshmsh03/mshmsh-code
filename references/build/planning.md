@@ -1,6 +1,6 @@
 # Planning: from a spec to an approved design and an executable plan
 
-Read this once discovery is done (`discovery-and-specs.md`) and the stack is chosen (`choosing-a-stack.md`). SKILL.md Build §4, §5 and §9 have the short version. How to offer options and record decisions is in `decisions-and-problem-solving.md`.
+Read this once discovery is done (`discovery-and-specs.md`) and the stack is chosen (`choosing-a-stack.md`). `workflow.md` §4, §5 and §9 have the short version. How to offer options and record decisions is in `decisions-and-problem-solving.md`.
 
 ## Contents
 1. The design doc and the approval gate

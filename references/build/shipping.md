@@ -1,6 +1,6 @@
 # Shipping: environments, release, monitoring, launch
 
-Read this before the first deploy and before every release, whatever the software is. SKILL.md Build §13 has the short version. Platform specifics live in `../platforms/` (desktop installers and signing in `../platforms/desktop.md` §3, CLI and package distribution in `../platforms/cli-scripts-automation.md` §8 and `../platforms/games-embedded-other.md` §4, firmware updates in `../platforms/games-embedded-other.md` §2).
+Read this before the first deploy and before every release, whatever the software is. `workflow.md` §13 has the short version. Platform specifics live in `../platforms/` (desktop installers and signing in `../platforms/desktop.md` §3, CLI and package distribution in `../platforms/cli-scripts-automation.md` §8 and `../platforms/games-embedded-other.md` §4, firmware updates in `../platforms/games-embedded-other.md` §2).
 
 ## Contents
 1. Environments and config

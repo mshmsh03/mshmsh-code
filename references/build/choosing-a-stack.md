@@ -1,6 +1,6 @@
 # Choosing a stack: ask, then recommend
 
-Read this before picking languages, frameworks, databases or hosting for a new project, or for a new part of an existing one (a mobile app beside a web app, a new service, a data pipeline). SKILL.md Build §3 has the short version; `decisions-and-problem-solving.md` has the general options method this file applies.
+Read this before picking languages, frameworks, databases or hosting for a new project, or for a new part of an existing one (a mobile app beside a web app, a new service, a data pipeline). `workflow.md` §3 has the short version; `decisions-and-problem-solving.md` has the general options method this file applies.
 
 The stack is usually the most expensive decision to reverse, so it goes to the user as options, never as a silent default.
 
