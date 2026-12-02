@@ -1,6 +1,6 @@
 # Discovery and specs: what to ask, what to write down, what to set up
 
-Read this before building anything bigger than a quick fix. SKILL.md Build §2 has the short version. The goal is a short written spec and a working dev environment before the first line of product code, so the stack choice (`choosing-a-stack.md`) and the design rest on facts instead of guesses.
+Read this before building anything bigger than a quick fix. `workflow.md` §2 has the short version. The goal is a short written spec and a working dev environment before the first line of product code, so the stack choice (`choosing-a-stack.md`) and the design rest on facts instead of guesses.
 
 ## Contents
 1. How to ask

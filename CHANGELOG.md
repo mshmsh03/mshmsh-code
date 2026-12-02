@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.4.0 (2026-12-02)
+
+SKILL.md is a third smaller (52,041 bytes down to 34,177, and 490 lines down to 317), so the skill costs less every time it loads, most of all for a quick fix.
+
+- The thirteen build steps moved, word for word, to `references/build/workflow.md`. Claude reads it at the start of a small change or a project. SKILL.md keeps how to size the work and a one-line map of each step with the part that is never skipped.
+- The audit's ground rules and eight steps moved, word for word, to the top of `references/audit/workflow.md`, which every audit already read first. SKILL.md keeps the six rules that hold from the first second and the order of the steps.
+- Nothing was deleted: a script checked that every line taken out of SKILL.md is in one of those two files. What applies to every change (decisions, the red flags, verifying, security, the pitfalls, git) stays in SKILL.md.
+- A shorter description: 818 characters, down from 1,005 of the 1,024 allowed. It says "how screens work" where it said "UI design", and names writing a spec or a design doc as a reason to use the skill.
+
 ## 2.3.0 (2026-12-01)
 
 - Screens behave like their platform: Back and predictive back, edge-to-edge and large screens on Android (Android 16 rules), the edge swipe, sheets, alerts and Dynamic Type on iOS, and the keyboard, shortcuts, dialog button order, title bar and settings page on Windows, with brief notes for macOS and the web. How native a cross-platform app should look is offered as a decision (`references/concerns/platform-conventions.md`).

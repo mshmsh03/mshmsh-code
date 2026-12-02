@@ -1,6 +1,6 @@
 # Git, guardrails, pre-commit, CI
 
-Read this when setting up a project, committing, or wiring checks. SKILL.md Build §7 and "Git" have the short version.
+Read this when setting up a project, committing, or wiring checks. `workflow.md` §7 and SKILL.md "Git" have the short version.
 
 ## Contents
 1. Day-one setup, per language

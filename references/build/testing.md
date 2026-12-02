@@ -1,6 +1,6 @@
 # Testing: TDD, good tests, E2E
 
-Read this when writing or reviewing tests, in any language. SKILL.md Build §10 has the short version.
+Read this when writing or reviewing tests, in any language. `workflow.md` §10 has the short version.
 
 ## Contents
 1. What to test, at which level

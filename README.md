@@ -72,7 +72,8 @@ Restart Claude Code, then type `/mshmsh-code`, or just describe what you want ("
 
 | Path | What it is |
 | --- | --- |
-| `SKILL.md` | The core: how a senior engineer thinks, decisions and options, problem-solving, rules for every change, and both workflows |
+| `SKILL.md` | The core, loaded every time: how a senior engineer thinks, decisions and options, problem-solving, rules for every change, and a short map of both workflows |
+| `references/build/workflow.md` | The thirteen build steps in full, read at the start of a small change or a project |
 | `references/build/decisions-and-problem-solving.md` | Who decides what, making and judging options, asking, reading answers, the decision log, problem shapes, doubt reviews, pre-mortems, teaching |
 | `references/build/discovery-and-specs.md` | Questions, intent, vague ideas, quality targets, the spec, the dev environment, accounts and costs |
 | `references/build/choosing-a-stack.md` | Stack candidates by kind of software, languages, databases, hosting, buy vs build, red flags, presenting the options |
@@ -86,7 +87,7 @@ Restart Claude Code, then type `/mshmsh-code`, or just describe what you want ("
 | `references/build/shipping.md` | Environments, deploys, store and desktop releases, flags, monitoring, migrations, launch checklists |
 | `references/platforms/*.md` | Web, backends and APIs, mobile, desktop, CLIs and automation, data and AI, games/embedded/extensions/libraries |
 | `references/concerns/*.md` | Localization and right-to-left, money and business rules, offline-first and sync, visual design and UX writing, platform conventions for Android, iOS and Windows |
-| `references/audit/*.md` | The audit workflow and report format, security checks for every stack, quality checks and the launch verdict, the usability walk |
+| `references/audit/*.md` | The audit's ground rules, steps and report format (read at the start of every audit), security checks for every stack, quality checks and the launch verdict, the usability walk |
 | `scripts/scan.sh` | The audit's read-only lead finder |
 | `scripts/guard-commands.mjs` | A Claude Code hook that blocks destructive commands and asks before deploys, publishes, infrastructure and database changes, and printing secrets |
 | `scripts/ui-check.mjs` | Presses every button of a local web app in headless Chrome or Edge and walks it with the keyboard: dead controls, broken links, focus problems, console errors, layout at 320 px, small targets, basic accessibility |
