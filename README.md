@@ -115,7 +115,7 @@ What changed is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Credits
 
-Some ideas are adapted, in this skill's own words, from Anthropic's frontend-design skill (a visual direction drawn from the subject, the looks to avoid, interface wording) and Jesse Vincent's [superpowers](https://github.com/obra/superpowers) (red flags for skipped steps). The screen plan's navigation rules draw on Uizze's ios-design skill, and the screen checker's FAIL / WARN / UNVERIFIED report on [AntiSlopUI](https://github.com/Vanszs/AntiSlopUI).
+Some ideas are adapted, in this skill's own words, from Anthropic's frontend-design skill (a visual direction drawn from the subject, the looks to avoid, interface wording), [taste-skill](https://github.com/leonxlnx/taste-skill) by Leonxlnx, MIT (the rules for dashboards, tills and landing pages, "one live thing" and the client inventory, moved here from mshmsh-visual-design) and Jesse Vincent's [superpowers](https://github.com/obra/superpowers) (red flags for skipped steps). The screen plan's navigation rules draw on Uizze's ios-design skill, and the screen checker's FAIL / WARN / UNVERIFIED report on [AntiSlopUI](https://github.com/Vanszs/AntiSlopUI).
 
 ## Licence
 
