@@ -1,6 +1,6 @@
 # mshmsh-code
 
-[![Check](https://github.com/mshmsh03/mshmsh-code/actions/workflows/check.yml/badge.svg)](https://github.com/mshmsh03/mshmsh-code/actions/workflows/check.yml)
+[![skills.sh](https://skills.sh/b/mshmsh03/mshmsh-code)](https://skills.sh/mshmsh03/mshmsh-code) [![Check](https://github.com/mshmsh03/mshmsh-code/actions/workflows/check.yml/badge.svg)](https://github.com/mshmsh03/mshmsh-code/actions/workflows/check.yml)
 
 A Claude skill that makes an AI coding agent work like a senior engineer, in any language and for any kind of software: web, backends and APIs, mobile, desktop, CLIs and scripts, data and AI, games, embedded, browser extensions and libraries.
 
@@ -127,7 +127,7 @@ What changed is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Credits
 
-Some ideas are adapted, in this skill's own words, from Anthropic's frontend-design skill (a visual direction drawn from the subject, the looks to avoid, interface wording), [taste-skill](https://github.com/leonxlnx/taste-skill) by Leonxlnx, MIT (the rules for dashboards, tills and landing pages, "one live thing" and the client inventory, moved here from mshmsh-visual-design) and Jesse Vincent's [superpowers](https://github.com/obra/superpowers) (red flags for skipped steps). The screen plan's navigation rules draw on Uizze's ios-design skill, and the screen checker's FAIL / WARN / UNVERIFIED report on [AntiSlopUI](https://github.com/Vanszs/AntiSlopUI).
+Some ideas are adapted, in this skill's own words, from Anthropic's frontend-design skill (a visual direction drawn from the subject, the looks to avoid, interface wording), [taste-skill](https://github.com/leonxlnx/taste-skill) by Leonxlnx, MIT (the rules for dashboards, tills and landing pages, "one live thing" and the client inventory) and Jesse Vincent's [superpowers](https://github.com/obra/superpowers) (red flags for skipped steps). The screen plan's navigation rules draw on Uizze's ios-design skill, and the screen checker's FAIL / WARN / UNVERIFIED report on [AntiSlopUI](https://github.com/Vanszs/AntiSlopUI).
 
 ## Licence
 
