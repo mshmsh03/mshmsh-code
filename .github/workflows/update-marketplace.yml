@@ -1,0 +1,32 @@
+# Tells the mshmsh-skills marketplace that main changed, by starting its
+# "Sync versions" job. That job's commit is what makes the Claude app sync, so
+# everyone with Sync automatically on gets the new version by itself.
+#
+# Needs the MARKETPLACE_TOKEN secret: a fine-grained GitHub token with Actions
+# "Read and write" on mshmsh03/mshmsh-skills only. Without it this job skips,
+# and Check for updates in the Claude app still brings the change in.
+name: Update marketplace
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  notify:
+    # Forks have no token and no marketplace to tell.
+    if: github.repository_owner == 'mshmsh03'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start the marketplace's Sync versions job
+        env:
+          GH_TOKEN: ${{ secrets.MARKETPLACE_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::No MARKETPLACE_TOKEN secret, so the marketplace wasn't told. Check for updates in the Claude app brings this change in."
+            exit 0
+          fi
+          gh api -X POST repos/mshmsh03/mshmsh-skills/actions/workflows/sync-versions.yml/dispatches -f ref=main
+          echo "Started Sync versions in mshmsh03/mshmsh-skills."
