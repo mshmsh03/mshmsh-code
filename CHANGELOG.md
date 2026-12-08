@@ -16,7 +16,7 @@ Lessons from adding smooth scrolling to two live websites, where three bugs only
 
 ## 2.6.0 (2026-12-02)
 
-mshmsh-visual-design became graphic design only, so how screens look now lives entirely here. What it had and this skill lacked moved over:
+How screens look now lives entirely in this skill. New:
 
 - `references/concerns/visual-design-and-ux-writing.md` §9: screens that operate (dashboards, tills, admin): the one question per screen, a face for the product, fixed type sizes, colour on data, KPIs as type, data truth, charts, tables, loading and error states, the till rules, and phone and tablet layouts.
 - §10: pages that persuade (landing, restaurant, company): the first screen, the action in place, the idea grown from the client with the competitor test, type and section spacing, one live thing, designed endings, no invented proof.
