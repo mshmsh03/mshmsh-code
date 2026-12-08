@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.7.1 (2026-12-08)
+
+- The skill moved into `skills/mshmsh-code/`, where the Claude app looks for a plugin's skills. Before, the app installed the plugin but found no skill in it, so it couldn't be used there. Nothing in the skill changed.
+
 ## 2.7.0 (2026-12-03)
 
 Lessons from adding smooth scrolling to two live websites, where three bugs only showed up with real wheel input:

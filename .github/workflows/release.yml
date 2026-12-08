@@ -23,7 +23,8 @@ jobs:
       - name: Build mshmsh-code.zip
         run: |
           mkdir -p dist/mshmsh-code
-          cp -r SKILL.md README.md LICENSE CHANGELOG.md references scripts dist/mshmsh-code/
+          cp -r skills/mshmsh-code/. dist/mshmsh-code/
+          cp README.md LICENSE CHANGELOG.md dist/mshmsh-code/
           rm -rf dist/mshmsh-code/scripts/tests
           cd dist && zip -qr mshmsh-code.zip mshmsh-code
       - name: Put it on the "latest" release

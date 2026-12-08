@@ -31,7 +31,7 @@ Then turn on updates once: type `/plugin`, open the Marketplaces tab, pick mshms
 npx skills add mshmsh03/mshmsh-code
 ```
 
-Or by hand: download this repo and put the folder at
+Or by hand: download this repo and put its `skills/mshmsh-code` folder at
 
 - Windows: `C:\Users\<you>\.claude\skills\mshmsh-code`
 - macOS / Linux: `~/.claude/skills/mshmsh-code`
@@ -83,26 +83,26 @@ Restart Claude Code, then type `/mshmsh-code`, or just describe what you want ("
 
 | Path | What it is |
 | --- | --- |
-| `SKILL.md` | The core, loaded every time: how a senior engineer thinks, decisions and options, problem-solving, rules for every change, and a short map of both workflows |
-| `references/build/workflow.md` | The build steps in order and in full, read at the start of a small change or a project (test-first and debugging stay in `SKILL.md`, because a quick fix needs them too) |
-| `references/build/decisions-and-problem-solving.md` | Who decides what, making and judging options, asking, reading answers, the decision log, problem shapes, doubt reviews, pre-mortems, teaching |
-| `references/build/discovery-and-specs.md` | Questions, intent, vague ideas, quality targets, the spec, the dev environment, accounts and costs |
-| `references/build/choosing-a-stack.md` | Stack candidates by kind of software, languages, databases, hosting, buy vs build, red flags, presenting the options |
-| `references/build/planning.md` | Design doc, prototypes, slicing, plan format, executing a plan, subagents, ADRs |
-| `references/build/screens-and-flows.md` | Flows and their wrong turns, navigation models, the screen list, every screen's states, patterns that keep coming back (forms, lists, first run) |
-| `references/build/architecture-and-data.md` | Modules, API shape, errors, idempotency, data modelling, queries and transactions |
-| `references/build/git-and-tooling.md` | Setup per language, commits, the guard hook and secret deny rules, pre-commit, CI, dependency bots |
-| `references/build/testing.md` | TDD, test levels and commands per language, mocks, flaky tests, E2E, checking screens (states, controls, keyboard) |
-| `references/build/debugging.md` | A method for bugs that resist the first fix, and the debug report |
-| `references/build/security.md` | Secrets (including keeping them out of the agent's context), auth, access rules, input handling, payments, uploads, rate limits, LLM features, supply chain |
-| `references/build/shipping.md` | Environments, deploys, store and desktop releases, flags, monitoring, migrations, launch checklists |
-| `references/platforms/*.md` | Web, backends and APIs, mobile, desktop, CLIs and automation, data and AI, games/embedded/extensions/libraries |
-| `references/concerns/*.md` | Localization and right-to-left, money and business rules, offline-first and sync, visual design and UX writing, platform conventions for Android, iOS and Windows |
-| `references/audit/*.md` | The audit's ground rules, steps and report format (read at the start of every audit), security checks for every stack, quality checks and the launch verdict, the usability walk |
-| `scripts/scan.sh` | The audit's read-only lead finder |
-| `scripts/guard-commands.mjs` | A Claude Code hook that blocks destructive commands and asks before deploys, publishes, infrastructure and database changes, and printing secrets |
-| `scripts/ui-check.mjs` | Presses every button of a local web app in headless Chrome or Edge and walks it with the keyboard: dead controls, broken links, focus problems, console errors, layout at 320 px, small targets, basic accessibility |
-| `scripts/tests/` | Tests for the three scripts |
+| `skills/mshmsh-code/SKILL.md` | The core, loaded every time: how a senior engineer thinks, decisions and options, problem-solving, rules for every change, and a short map of both workflows |
+| `skills/mshmsh-code/references/build/workflow.md` | The build steps in order and in full, read at the start of a small change or a project (test-first and debugging stay in `SKILL.md`, because a quick fix needs them too) |
+| `skills/mshmsh-code/references/build/decisions-and-problem-solving.md` | Who decides what, making and judging options, asking, reading answers, the decision log, problem shapes, doubt reviews, pre-mortems, teaching |
+| `skills/mshmsh-code/references/build/discovery-and-specs.md` | Questions, intent, vague ideas, quality targets, the spec, the dev environment, accounts and costs |
+| `skills/mshmsh-code/references/build/choosing-a-stack.md` | Stack candidates by kind of software, languages, databases, hosting, buy vs build, red flags, presenting the options |
+| `skills/mshmsh-code/references/build/planning.md` | Design doc, prototypes, slicing, plan format, executing a plan, subagents, ADRs |
+| `skills/mshmsh-code/references/build/screens-and-flows.md` | Flows and their wrong turns, navigation models, the screen list, every screen's states, patterns that keep coming back (forms, lists, first run) |
+| `skills/mshmsh-code/references/build/architecture-and-data.md` | Modules, API shape, errors, idempotency, data modelling, queries and transactions |
+| `skills/mshmsh-code/references/build/git-and-tooling.md` | Setup per language, commits, the guard hook and secret deny rules, pre-commit, CI, dependency bots |
+| `skills/mshmsh-code/references/build/testing.md` | TDD, test levels and commands per language, mocks, flaky tests, E2E, checking screens (states, controls, keyboard) |
+| `skills/mshmsh-code/references/build/debugging.md` | A method for bugs that resist the first fix, and the debug report |
+| `skills/mshmsh-code/references/build/security.md` | Secrets (including keeping them out of the agent's context), auth, access rules, input handling, payments, uploads, rate limits, LLM features, supply chain |
+| `skills/mshmsh-code/references/build/shipping.md` | Environments, deploys, store and desktop releases, flags, monitoring, migrations, launch checklists |
+| `skills/mshmsh-code/references/platforms/*.md` | Web, backends and APIs, mobile, desktop, CLIs and automation, data and AI, games/embedded/extensions/libraries |
+| `skills/mshmsh-code/references/concerns/*.md` | Localization and right-to-left, money and business rules, offline-first and sync, visual design and UX writing, platform conventions for Android, iOS and Windows |
+| `skills/mshmsh-code/references/audit/*.md` | The audit's ground rules, steps and report format (read at the start of every audit), security checks for every stack, quality checks and the launch verdict, the usability walk |
+| `skills/mshmsh-code/scripts/scan.sh` | The audit's read-only lead finder |
+| `skills/mshmsh-code/scripts/guard-commands.mjs` | A Claude Code hook that blocks destructive commands and asks before deploys, publishes, infrastructure and database changes, and printing secrets |
+| `skills/mshmsh-code/scripts/ui-check.mjs` | Presses every button of a local web app in headless Chrome or Edge and walks it with the keyboard: dead controls, broken links, focus problems, console errors, layout at 320 px, small targets, basic accessibility |
+| `skills/mshmsh-code/scripts/tests/` | Tests for the three scripts |
 | `evals/` | Test cases for the skill itself, in the format `claude plugin eval` reads |
 | `CHANGELOG.md` | What changed in each version |
 | `.github/` | The check that runs on every push, and the job that builds the release zip |
