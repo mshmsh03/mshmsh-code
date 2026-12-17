@@ -8,19 +8,32 @@ The working code is in `assets/scenes/` in this skill: `scenes.js` and `scenes.c
 1. What the client is asking for
 2. Choose the scene from the subject
 3. The two files
-4. Pinned scenes and `--p`
-5. Three moves that work
+4. Scenes and `--p`
+5. The moves
 6. The field
 7. The client's video
 8. A line that draws
 9. The floor under every scene
 10. Check it
+11. What the files leave out
 
 ## 1. What the client is asking for
 
-- **What a careful page lacks is the scene.** On 12 award-winning sites read in December 2026, 11 were built on video or on canvas and WebGL scenes, 11 used a smooth-scroll library and 10 animated with GSAP. Their type was set the way `visual-design-and-ux-writing.md` §10 already sets it. A careful page of type alone has the type and lacks the scene.
-- **A scene is one of two things:** something moving behind or beside the type on the first screen, or a section that stays pinned while its content changes with the scroll.
-- **It costs:** more to build and check, more battery on phones. Usability was the jury's lowest score on 85 of 100 winners, so the floor in §9 is not optional.
+- **What a careful page lacks is the scene.** 78 Awwwards winners were opened and measured in December 2026. 69 had video or a canvas, and on 57 it covered close to half of the first screen or more. A careful page of type alone has their type and lacks the scene.
+- **A scene is one of two things:** something moving behind or beside the type on the first screen, or a section whose content changes with the scroll.
+- **What the scrolling winners do.** 32 of the 78 were a single screen, a 3D world you move through. The other 46 scroll like a page. Of those 46:
+
+  | They do this | How many | Here |
+  |---|---|---|
+  | Clip a picture or panel with `clip-path` | 41 | reveals, §5 |
+  | Pin a section while its content changes | 35 | §4 |
+  | Change the page's ground on the way down | 31 | grounds and stacks, §5 |
+  | Run a row wider than the screen | 29 (14 inside a pinned section) | track, §5 |
+  | Loop something without end | 26 | band, §5, which moves with the scroll instead |
+  | Set their biggest type a tenth of the screen wide or more | 21 | fitted type, §5 |
+
+- **They are long and full of pictures:** a median of 18 screens and 41 images on those 46. Length comes from content the client has, never from filler.
+- **It costs:** more to build and check, more battery on phones. Usability was the jury's lowest score on 85 of 100 winners. Only 37 of the 78 had any reduced-motion rule and 11 had a skip link, so the floor in §9 is where this page beats them.
 
 ## 2. Choose the scene from the subject
 
@@ -31,17 +44,33 @@ The working code is in `assets/scenes/` in this skill: `scenes.js` and `scenes.c
   3. The type itself (§5), when neither fits.
 - **Say what it stands for.** "The field is the heat off the oven" is a scene. A gradient, blob, particle cloud or grid that would fit any business is the generated look, and fails.
 - **Only what you were given.** A drawn chart, map or number uses the client's real figures. Invent none.
-- **Three to five scenes on a page,** with an ordinary section between two pinned ones, and no two neighbours using the same move.
+- **Pick each move from what the client gave you:**
+
+  | The client gave you | Move | Where |
+  |---|---|---|
+  | A film | The video as the scene, full or opening from a card | §7, reveals in §5 |
+  | Four or more photos of things they sell or made | A sideways track | §5 |
+  | One to three strong photos | Frames that drift, uncovered by a wipe or an iris | §5 |
+  | A process, a history, chapters | A stack, or one at a time | §5 |
+  | A short list of words (ingredients, services, cities) | A band | §5 |
+  | One strong sentence | Text that fills in | §5 |
+  | A name | The fitted wordmark that closes the page | §5 |
+  | Words only | The field and the type moves | §6, §5 |
+
+- **Three to six scenes on a page,** with an ordinary section between two pinned ones, and no two neighbours using the same move. A move the content doesn't call for stays out: two pages built from these files should not look alike.
+- **Pictures run large:** the full screen, a frame at least a third of the screen wide, or a track. A row of small thumbnails in cards is the generated look.
 
 ## 3. The two files
 
 Load `scenes.css` before the page's own stylesheet and `<script src="scenes.js" defer></script>` in the head.
 
 - `scenes.js` adds the class `scenes` to `<html>` when it runs. `scenes.css` pins and hides nothing without that class, so the page reads in full if the script fails or is blocked.
-- It writes each scene's progress into the CSS variable `--p`, splits `data-fill` text into words, turns steps on one at a time, scrolls a step's control into place when it gets keyboard focus, draws the field, and plays or pauses the video.
-- Under `prefers-reduced-motion: reduce` it pins nothing, shows every step, draws one still frame of the field and leaves the video paused.
+- It writes each scene's progress into the CSS variable `--p`, splits `data-fill` text into words, turns steps on one at a time, measures tracks, stacks and fitted type, names the ground, draws the field, and plays or pauses the video.
+- When a control gets keyboard focus inside a step, a track or a covered stack panel, it scrolls the page so the control is on screen and uncovered.
+- Under `prefers-reduced-motion: reduce` it pins nothing, shows every step, turns a track into a row you swipe, clips and moves nothing, draws one still frame of the field and leaves the video paused.
+- Every part is switched on by an attribute. A page uses the ones its content calls for and ignores the rest.
 
-## 4. Pinned scenes and `--p`
+## 4. Scenes and `--p`
 
 ```html
 <section data-scene style="--len: 2">
@@ -51,16 +80,21 @@ Load `scenes.css` before the page's own stylesheet and `<script src="scenes.js" 
 
 - **`data-scene`:** the section is (1 + `--len`) screens tall and its `.stage` stays pinned for `--len` screens. `--p` runs from 0 to 1 over that distance.
 - **`data-scene="arrive"`:** nothing is pinned. `--p` runs from 0 to 1 while the section rises from the bottom edge of the screen to the top.
-- **`data-rest`:** the progress at which the scene is a finished picture. Reduced motion and a missing script show that picture. The default is 1; an opening scene that fades as it leaves needs `data-rest="0"`.
+- **`data-scene="cross"`:** nothing is pinned. `--p` runs from 0 to 1 over the whole pass, from the moment the element enters at the bottom to the moment it leaves at the top. Use it on a band, a frame or anything that should keep moving for as long as it is on screen.
+- **`--p` is inherited,** so anything inside a scene can use it, and a scene inside a scene gets its own.
+- **`data-rest`:** the progress at which the scene is a finished picture. Reduced motion and a missing script show that picture. The default is 1 (0.5 for a crossing scene); an opening scene that fades as it leaves needs `data-rest="0"`.
 - **Write the movement in CSS from `--p`,** with `calc()`, on `transform` and `opacity` only: `transform: translateY(calc(var(--p) * -9vh))`, `opacity: calc(1 - var(--p) * 1.6)`.
 - **Lengths:** half a screen to one screen for an opening scene, one to three for the others.
 - **Keep the headline on screen for as long as its section is.** Move it or scale it, and fade only the smaller things. A headline faded to nothing leaves an empty screen, and `scripts/ui-check.mjs` then reports that the page has no h1.
 - **A fixed bar sits over everything that scrolls under it.** Keep only a solid button fixed, or give the bar its own ground. A see-through bar with a name in it lands on top of the big type.
+- **One of each button on a screen.** A button that follows the page is `position: sticky; bottom: 1rem`, placed last inside a wrapper around every section except the closing one. It then leaves with that wrapper, before the closing section's own copy of the button arrives.
 - **`position: sticky` stops working** inside any ancestor with `overflow: hidden`, `auto` or `scroll`. Use `overflow: clip` on ancestors.
 - **Never take over the scroll:** no wheel handlers, no snapping, no forced scroll position. The visitor scrolls; the scene follows.
 - **Content stays real text, in reading order.** Don't remove content with `display: none` as the scene moves.
 
-## 5. Three moves that work
+## 5. The moves
+
+Each move below is in the two files. The page adds the attribute and its own look.
 
 **Text that fills in as you scroll.** Put `data-fill` on a paragraph of plain text inside a scene. `scenes.js` splits it into words and `scenes.css` lights them in turn from the scene's `--p`.
 
@@ -104,6 +138,127 @@ Move a masked line by 150%, not 100%: tall letters reach past their line box and
 ```css
 [data-scene="arrive"] .big { transform-origin: left center; transform: scale(calc(.8 + .2 * var(--p))); }
 ```
+
+**A sideways track.** A row of things too wide for the screen slides across while its section is pinned.
+
+```html
+<section data-scene style="--len: 2">
+  <div class="stage">
+    <h2>Five carpets</h2>
+    <ul data-track>
+      <li><img src="red.jpg" alt="" width="800" height="1000"><h3>Diamond, red</h3><a href="#ask">Ask about it</a></li>
+      ...
+    </ul>
+  </div>
+</section>
+```
+
+```css
+.stage { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; }
+[data-track] { gap: 2rem; padding-inline: var(--page-pad); }
+[data-track] > li { flex: 0 0 auto; width: min(70vw, 26rem); }
+[data-track] img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
+```
+
+- `scenes.js` measures how far the row must slide for its last item to reach the end, in left-to-right and right-to-left pages.
+- Give each item a set width, and put the side padding on the track, not the stage.
+- A grid around the track needs `minmax(0, 1fr)`. With a plain `1fr` the row pushes the whole page wider.
+- `--len` is about the row's width in screens. A row three screens wide takes `--len: 2` to `3`.
+- Without the script, and under reduced motion, it is a row you swipe.
+
+**A stack.** Panels that each fill the screen. Each one sticks and the next slides over it.
+
+```html
+<section data-stack aria-label="How a carpet is made">
+  <div class="panel">First the wool is washed and spun.</div>
+  <div class="panel">Then it is dyed with roots and leaves.</div>
+  <div class="panel">Then it is knotted, row by row.</div>
+</section>
+```
+
+- Every panel has its own solid background and text colour, checked as a pair. A see-through panel shows the one under it.
+- Panels sit directly under one another, with no gap or margin between them.
+- A panel that is taller than the screen sticks only once its last line is in view, so nothing in it is cut off.
+- A stack is not a scene and has no `--p`. Put a scene inside a panel when something in it should move.
+
+**A band.** One line of large type, wider than the screen, that slides sideways while it crosses the screen.
+
+```html
+<div data-scene="cross" data-band>
+  <p>Wool, madder, indigo, walnut. <span aria-hidden="true">Wool, madder, indigo, walnut.</span></p>
+</div>
+```
+
+- `data-band="back"` slides the other way. `--travel` is how far (30vw by default).
+- Repeat the words until the line is at least a screen and a half wide, and hide the repeats from screen readers.
+- The words are the client's: what they make, where they work, what they use.
+- It moves only when the page moves, so it needs no pause button. A line that loops by itself does (`web.md` §5).
+
+**Reveals.** A picture, a video or a panel is uncovered as the scene moves. Each is a `clip-path`, so nothing around it shifts.
+
+```html
+<figure data-scene="arrive" data-reveal="wipe"><img src="loom.jpg" alt="A carpet on the loom" width="1600" height="2000"></figure>
+```
+
+- `wipe` uncovers it from its bottom edge and `iris` from its centre, both as it comes up the screen.
+- `open` is for the first screen or any pinned scene: the picture or video fills the stage, starts as a card and opens to the whole screen as the visitor scrolls. `--inset` is how far in the card starts (14% by default) and `--round` its corners.
+
+```html
+<section data-scene data-rest="0" style="--len: 1">
+  <div class="stage">
+    <figure data-reveal="open" style="--inset: 16%; --round: 14px"><img src="shop.jpg" alt="" width="2400" height="1500"></figure>
+    <h1>Kani Carpets</h1>
+  </div>
+</section>
+```
+
+```css
+.stage figure { position: absolute; inset: 0; }
+.stage img { width: 100%; height: 100%; object-fit: cover; }
+.stage h1 { position: relative; }
+```
+
+**Frames and lift.** Two ways to give a page depth.
+
+```html
+<figure data-scene="cross" data-frame><img src="dye.jpg" alt="Wool in a dye bath" width="1600" height="2000"></figure>
+<div data-scene="cross"><img data-lift src="label.png" alt="" width="400" height="400"></div>
+```
+
+- **A frame:** the picture is a little larger than its frame and drifts inside it while the frame crosses the screen. Give the frame an `aspect-ratio` and the picture `width: 100%; height: 100%; object-fit: cover`.
+- **Lift:** something inside a crossing scene moves up faster than the page, so it passes over what is behind it, like a label over a headline. `--lift` is how far it travels (-16vh by default). Put it on something inside the scene, never on the scene itself.
+
+**Grounds.** The page changes its ground when a section arrives.
+
+```html
+<section data-ground="night"> ... </section>
+```
+
+```css
+html { --ground: #F3EBDD; --text: #16120F; }
+html[data-on-ground="night"] { --ground: #16120F; --text: #F3EBDD; }
+body { background: var(--ground); color: var(--text); transition: background-color .7s, color .7s; }
+@media (prefers-reduced-motion: reduce) { body { transition: none; } }
+```
+
+- While a section with `data-ground` holds the middle of the screen, `scenes.js` puts its name in `data-on-ground` on `<html>`. The page's CSS gives each name its colours.
+- A ground is a pair: check the text, the accent and the focus ring against it.
+- Sections on a named ground have no background of their own.
+- Two or three grounds from the palette already chosen, not a new colour per section.
+- The field (§6) belongs to the first ground and steps aside while another is named.
+
+**Fitted type.** A name or a short line sized to run the full width of the page, at every screen size.
+
+```html
+<p class="wordmark" data-fit aria-hidden="true">Kani Carpets</p>
+```
+
+- `scenes.js` sets the size. The size in the page's CSS is what shows without the script, so still write it with `clamp()`.
+- For a name or up to about four words. One on a page, usually the last thing on it.
+- When it repeats a name the page has already said, hide it from screen readers as above.
+- Give it `line-height: .8` to `.9` and room below for the tails of g, j and p.
+
+**Type at scene size.** On 75 winners whose biggest type could be read, it was regular or medium weight on 43 and bold or heavier on 25, with a median line height of 0.96. Set type above a tenth of the screen's width at 400 or 500 with `line-height: .9` to `1`, and go heavier only when the look the client picked is a heavy one. Load the display cut (`web.md` §8, the font's axes): a text cut blown up to 200 px comes out blunt at any weight.
 
 **The load moment** is a CSS animation, not a class added by a script, so a failed script can't leave the headline hidden:
 
@@ -166,8 +321,9 @@ path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round;
 ## 9. The floor under every scene
 
 - The headline, the prices and every sentence are real text in the HTML. The canvas, the video and decorative drawings are `aria-hidden="true"`.
-- Every control can be reached with Tab and is on screen when it has focus, including the ones inside steps.
-- Reduced motion gets stills: nothing pinned, nothing looping, nothing hidden.
+- Every control can be reached with Tab and is on screen and uncovered when it has focus, including the ones inside steps, tracks and stack panels.
+- Reduced motion gets stills: nothing pinned, nothing looping, nothing clipped, nothing hidden.
+- Text over a picture or a film sits on a scrim or a solid plate, checked on the brightest part.
 - With scripts blocked the page still reads from top to bottom.
 - The page's own elements animate only `transform` and `opacity`.
 - No sideways scroll at 320 px. Big type uses `clamp()` with a `vw` middle value.
@@ -176,8 +332,20 @@ path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round;
 
 ## 10. Check it
 
-- Screenshot the start, middle and end of every pinned scene at 390 and 1440 px wide.
+- Screenshot the start, middle and end of every pinned scene at 390 and 1440 px wide. For a track, the first item is whole at the start and the last is whole at the end. For a band, no gap opens at either edge.
+- On a right-to-left page, check the track and the band once more: both turn round.
 - Do it again with reduced motion on, and once with scripts blocked.
 - Walk the page with Tab and watch every stop land on screen.
 - Run `scripts/ui-check.mjs`. It reads decorative `aria-hidden` type as low-contrast text; name that FAIL in the report instead of raising the contrast.
 - Say what you couldn't check. A headless browser draws the field in software, so it can't tell you the frame rate on the client's phone.
+
+## 11. What the files leave out
+
+The winners also do these. The files don't, and this is what to tell a client who asks:
+
+- **A custom cursor** (37 of 78): it hides the pointer people steer by, and does nothing on a phone.
+- **A loading screen** (57 of 78 have a loader in their markup): it holds back a page that could already be read. This page paints its first screen from HTML and CSS.
+- **Sound** (25 of 78): a site that plays by itself gets closed. Only with a visible control, off by default, when sound is the subject.
+- **A smooth-scroll library** (42 of 78 use Lenis): these files follow the browser's own scroll, which keeps the keyboard, find-in-page and anchor links working. If the client wants the glide, `web.md` §5 says when to add one and what you then have to close yourself.
+- **Navigation that inverts over whatever is under it** (`mix-blend-mode: difference`): it fails contrast on mid-tone pictures.
+

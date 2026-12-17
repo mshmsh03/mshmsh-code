@@ -1,5 +1,6 @@
-// Tests for assets/scenes/: a small page built with scenes.js and scenes.css must pass ui-check with
-// no FAIL and no WARN, and Tab must reach the control inside every step, in order.
+// Tests for assets/scenes/: two small pages built with scenes.js and scenes.css must pass ui-check
+// with no FAIL and no WARN, and Tab must reach the control inside every step, stack panel and
+// track item, in order. Each page also checks itself and logs an error when a move is wrong.
 // Needs Chrome or Edge. Without one it says so and passes, unless UI_CHECK_REQUIRE_BROWSER=1 (CI).
 // Run from the repo root: node skills/mshmsh-code/scripts/tests/scenes.test.mjs
 
@@ -31,6 +32,9 @@ check((await run("--check", [js])).code === 0, "scenes.js parses");
 check(/@media \(prefers-reduced-motion: reduce\)/.test(css), "scenes.css has a reduced-motion block");
 const pinning = [...css.matchAll(/([^{}]+)\{[^{}]*position: sticky[^{}]*\}/g)].map((m) => m[1].trim());
 check(pinning.length > 0 && pinning.every((selector) => selector.startsWith(".scenes ")), "scenes.css pins only under .scenes, so the page reads without the script");
+const moving = [...css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/@media[^{]+\{/g, "").matchAll(/([^{}]+)\{[^{}]*(?:clip-path|transform|opacity)\s*:[^{}]*\}/g)].map((m) => m[1].trim());
+check(moving.length > 0 && moving.every((selector) => /^\.scenes[ []/.test(selector)), "scenes.css clips, moves and dims only under .scenes");
+check(!/:not\(\[data-scene="arrive"\]\)/.test(css), "scenes.css does not pin a crossing scene");
 
 // The skill folder, served so the test page can load /assets/scenes/.
 const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8" };
@@ -45,29 +49,34 @@ const server = http.createServer((req, res) => {
   res.end(req.method === "HEAD" ? undefined : fs.readFileSync(file));
 });
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-const page = `http://127.0.0.1:${server.address().port}/scripts/tests/fixtures/scenes/index.html`;
+const base = `http://127.0.0.1:${server.address().port}/scripts/tests/fixtures/scenes/`;
+// Each page, the wait it needs for its own checks, and the Tab stops that must come in this order.
+const pages = [
+  { file: "index.html", wait: 400, stops: ["Order samoon", "Order naan"] },
+  { file: "moves.html", wait: 6000, stops: ["About the flour", "About the oven", "Order loaf one", "Order loaf two", "Order loaf three", "Order loaf four"] },
+];
 
 try {
-  const r = await run(script, [page, "--pages=1", "--json", "--no-axe", "--wait=400"]);
-  if (r.code === 2 && /no Chrome or Edge/.test(r.stderr)) {
-    if (process.env.UI_CHECK_REQUIRE_BROWSER === "1") check(false, "a browser to run the checks in (UI_CHECK_REQUIRE_BROWSER=1)");
-    else console.log("skip: no Chrome or Edge on this computer, so the browser checks didn't run");
-  } else {
+  for (const { file, wait, stops: wanted } of pages) {
+    const r = await run(script, [base + file, "--pages=1", "--json", "--no-axe", `--wait=${wait}`]);
+    if (r.code === 2 && /no Chrome or Edge/.test(r.stderr)) {
+      if (process.env.UI_CHECK_REQUIRE_BROWSER === "1") check(false, "a browser to run the checks in (UI_CHECK_REQUIRE_BROWSER=1)");
+      else console.log("skip: no Chrome or Edge on this computer, so the browser checks didn't run");
+      break;
+    }
     let result = null;
     try {
       result = JSON.parse(r.stdout);
     } catch {
-      check(false, `scenes page: prints JSON (exit ${r.code}; ${r.stderr.trim().slice(0, 400)})`);
+      check(false, `${file}: prints JSON (exit ${r.code}; ${r.stderr.trim().slice(0, 400)})`);
     }
-    if (result) {
-      const listed = (level) => result.findings.filter((f) => f.level === level).map((f) => `${f.id} ${f.name} ${f.detail}`).join("; ");
-      check(result.summary.fail === 0, `scenes page: no FAIL${result.summary.fail ? `: ${listed("FAIL")}` : ""}`);
-      check(result.summary.warn === 0, `scenes page: no WARN${result.summary.warn ? `: ${listed("WARN")}` : ""}`);
-      const stops = (result.pages[0]?.keyboard ?? []).map((s) => s.name);
-      const a = stops.indexOf("Order samoon");
-      const b = stops.indexOf("Order naan");
-      check(a >= 0 && b > a, `scenes page: Tab reaches the control in each step, in order (${stops.join(", ")})`);
-    }
+    if (!result) continue;
+    const listed = (level) => result.findings.filter((f) => f.level === level).map((f) => `${f.id} ${f.name} ${f.detail}`).join("; ");
+    check(result.summary.fail === 0, `${file}: no FAIL${result.summary.fail ? `: ${listed("FAIL")}` : ""}`);
+    check(result.summary.warn === 0, `${file}: no WARN${result.summary.warn ? `: ${listed("WARN")}` : ""}`);
+    const stops = (result.pages[0]?.keyboard ?? []).map((s) => s.name);
+    const places = wanted.map((name) => stops.indexOf(name));
+    check(places.every((at, i) => at >= 0 && (i === 0 || at > places[i - 1])), `${file}: Tab reaches ${wanted.join(", ")}, in order (${stops.join(", ")})`);
   }
 } finally {
   server.close();

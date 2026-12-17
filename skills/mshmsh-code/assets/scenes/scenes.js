@@ -1,5 +1,5 @@
-/* scenes.js: scroll progress for pinned sections, text that fills in, one field drawn in WebGL,
-   and a video slot.
+/* scenes.js: scroll progress for pinned, arriving and crossing sections, text that fills in,
+   sideways tracks, stacks, grounds, type that fits its line, one field drawn in WebGL, and a video slot.
    Plain JS, no library. Copy it next to the page with scenes.css and load it with
    <script src="scenes.js" defer></script>. How to use each part: references/platforms/web-scenes.md
    in the mshmsh-code skill. */
@@ -12,23 +12,34 @@
   /* 1. Scroll progress.
      [data-scene] gets --p from 0 to 1 while its .stage is pinned.
      [data-scene="arrive"] gets it while the section rises from the bottom edge to the top.
-     data-rest is the progress at which the scene reads as a finished still (default 1). */
+     [data-scene="cross"] gets it over the whole pass, from entering at the bottom to leaving at the top.
+     data-rest is the progress at which the scene reads as a finished still (default 1; 0.5 for cross). */
   const scenes = [...document.querySelectorAll('[data-scene]')].map((el) => ({
     el,
-    arrive: el.dataset.scene === 'arrive',
-    rest: Number(el.dataset.rest ?? 1),
+    kind: el.dataset.scene,
+    rest: Number(el.dataset.rest ?? (el.dataset.scene === 'cross' ? 0.5 : 1)),
+    track: el.querySelector('[data-track]'),
+    slide: 0,
     steps: [...el.querySelectorAll('[data-step]')],
     on: -1,
   }));
+  /* Grounds: <section data-ground="night"> names the page's ground while it holds the middle of the
+     screen. The name goes on <html data-on-ground="night">; the page's CSS gives it colours. */
+  const grounds = [...document.querySelectorAll('[data-ground]')];
   let queued = false;
   function measure() {
     queued = false;
     const vh = innerHeight;
+    if (grounds.length) {
+      const zone = grounds.find((g) => { const b = g.getBoundingClientRect(); return b.top <= vh / 2 && b.bottom > vh / 2; });
+      const name = zone ? zone.dataset.ground : '';
+      if (root.dataset.onGround !== name) root.dataset.onGround = name;
+    }
     for (const s of scenes) {
       const box = s.el.getBoundingClientRect();
-      const span = s.arrive ? vh : box.height - vh;
+      const span = s.kind === 'arrive' ? vh : s.kind === 'cross' ? vh + box.height : box.height - vh;
       const p = still.matches ? s.rest
-        : span > 0 ? clamp((s.arrive ? vh - box.top : -box.top) / span)
+        : span > 0 ? clamp((s.kind === 'arrive' || s.kind === 'cross' ? vh - box.top : -box.top) / span)
         : Number(box.top <= 0);
       s.el.style.setProperty('--p', p.toFixed(4));
       if (!s.steps.length) continue;
@@ -43,6 +54,20 @@
   const queue = () => { if (!queued) { queued = true; requestAnimationFrame(measure); } };
   addEventListener('scroll', queue, { passive: true });
   addEventListener('resize', queue);
+
+  /* A sideways track slides until its last item reaches the end of its parent. --slide is that
+     distance, measured here so it is right in either reading direction and at any width. */
+  for (const s of scenes) {
+    if (!s.track) continue;
+    const size = () => {
+      const parent = s.track.parentElement, css = getComputedStyle(parent);
+      const room = parent.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+      s.slide = Math.max(0, s.track.scrollWidth - room);
+      s.track.style.setProperty('--slide', `${getComputedStyle(s.track).direction === 'rtl' ? s.slide : -s.slide}px`);
+    };
+    new ResizeObserver(size).observe(s.track); // also runs once now, and again when pictures or fonts arrive
+    addEventListener('resize', size);
+  }
   still.addEventListener('change', () => { for (const s of scenes) s.on = -1; queue(); });
 
   /* Text that fills in: each [data-fill] is split into words. A word gets its place in --i and
@@ -60,14 +85,75 @@
     });
   }
 
-  /* A control inside a step must be on screen when it gets focus. */
+  /* A control inside a step or a sideways track must be on screen when it gets focus. The browser
+     scrolls to it first, so this looks one frame later and works from where the scene then is. */
   for (const s of scenes) {
+    if (!s.steps.length && !s.track) continue;
     s.el.addEventListener('focusin', (event) => {
-      const i = s.steps.findIndex((step) => step.contains(event.target));
-      if (i < 0 || i === s.on || still.matches) return;
-      const top = s.el.getBoundingClientRect().top + scrollY;
-      scrollTo(0, top + ((i + 0.5) / s.steps.length) * (s.el.offsetHeight - innerHeight));
+      if (still.matches) return;
+      const target = event.target;
+      const i = s.steps.findIndex((step) => step.contains(target));
+      const inTrack = Boolean(s.track?.contains(target));
+      if (i < 0 && !inTrack) return;
+      requestAnimationFrame(() => {
+        const box = s.el.getBoundingClientRect();
+        const top = box.top + scrollY, room = box.height - innerHeight;
+        if (room <= 0) return;
+        const p = clamp(-box.top / room);
+        if (i >= 0 && i !== Math.min(s.steps.length - 1, Math.floor(p * s.steps.length))) scrollTo(0, top + ((i + 0.5) / s.steps.length) * room);
+        if (inTrack && s.slide > 0) {
+          const item = target.getBoundingClientRect(), row = s.track.getBoundingClientRect();
+          const width = s.track.parentElement.clientWidth;
+          const rtl = getComputedStyle(s.track).direction === 'rtl';
+          const along = rtl ? row.right - item.right : item.left - row.left; // from the row's first edge, wherever it has slid to
+          const lead = along - p * s.slide; // where the control will sit once the row has caught up
+          if (lead < 0 || lead + item.width > width) scrollTo(0, top + clamp((along - width * 0.2) / s.slide) * room);
+        }
+      });
     });
+  }
+
+  /* A stack: each panel sticks and the next slides over it. A panel taller than the screen sticks
+     only once its last line is in view, and a control in a covered panel is uncovered on focus. */
+  for (const stack of document.querySelectorAll('[data-stack]')) {
+    const panels = [...stack.children];
+    const size = () => panels.forEach((panel) => panel.style.setProperty('--stick', `${Math.min(0, innerHeight - panel.offsetHeight)}px`));
+    new ResizeObserver(size).observe(stack);
+    addEventListener('resize', size);
+    stack.addEventListener('focusin', (event) => {
+      if (still.matches) return;
+      const i = panels.findIndex((panel) => panel.contains(event.target));
+      const next = panels[i + 1];
+      if (!next) return;
+      requestAnimationFrame(() => {
+        const item = event.target.getBoundingClientRect(), panel = panels[i].getBoundingClientRect();
+        if (next.getBoundingClientRect().top >= item.bottom) return; // nothing covers it
+        let top = stack.getBoundingClientRect().top + scrollY; // where this panel starts in the page
+        for (const before of panels.slice(0, i)) top += before.offsetHeight;
+        scrollTo(0, top + Math.min(Math.max(0, item.top - panel.top - innerHeight * 0.3), Math.max(0, panel.height - innerHeight)));
+      });
+    });
+  }
+
+  /* Type that fits its line: [data-fit] is sized so its words run the full width of its box.
+     The size in the page's CSS stays as the size without this script. */
+  for (const el of document.querySelectorAll('[data-fit]')) {
+    const words = document.createElement('span');
+    words.style.display = 'inline-block';
+    words.append(...el.childNodes);
+    el.append(words);
+    let fitted = 0;
+    const fit = (again) => {
+      const css = getComputedStyle(el);
+      const room = el.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+      if (room <= 0 || (!again && Math.abs(room - fitted) < 1)) return;
+      fitted = room;
+      el.style.fontSize = '';
+      const size = parseFloat(getComputedStyle(el).fontSize);
+      if (words.offsetWidth > 0) el.style.fontSize = `${(size * room / words.offsetWidth * 0.995).toFixed(2)}px`;
+    };
+    new ResizeObserver(() => fit(false)).observe(el);
+    document.fonts?.ready.then(() => fit(true));
   }
 
   /* 2. One field for the whole page, drawn in WebGL on <canvas data-field aria-hidden="true">.

@@ -2,12 +2,13 @@
 
 ## 2.8.0 (2026-12-17)
 
-Scenes, for a client who asks for the feel of award-winning sites. On 12 such sites read this month, 11 were built on video or on canvas and WebGL scenes. A careful page of type alone has their type and lacks the scene.
+Scenes, for a client who asks for the feel of award-winning sites. 78 Awwwards winners were opened and measured this month: 69 had video or a canvas, and of the 46 that scroll like a page, 41 clip pictures with `clip-path`, 35 pin a section, 31 change ground on the way down and 29 run a row wider than the screen. A careful page of type alone has their type and lacks all of that.
 
-- New `references/platforms/web-scenes.md`: when to build scenes, choosing one from the subject, pinned sections driven by scroll progress, three moves (text that fills in, one at a time, arrive and grow), a field drawn in WebGL, the client's video, a line that draws, the floor every scene keeps, and how to check it.
-- New `assets/scenes/scenes.js` and `scenes.css`: the working code, plain JS and CSS with no library. The page reads in full without the script, and reduced motion gets stills.
-- `web.md` §5 and `visual-design-and-ux-writing.md` §5 and §10 point to it. On every other page the limit of one planned moment still holds.
-- New test `scripts/tests/scenes.test.mjs` and new case `evals/landing-page-builds-scenes`.
+- New `references/platforms/web-scenes.md`: when to build scenes, what the winners do and how often, choosing each move from what the client gave you, scenes driven by scroll progress (pinned, arriving, crossing), the moves (text that fills in, one at a time, arrive and grow, a sideways track, a stack, a band, reveals, frames and lift, grounds, fitted type), a field drawn in WebGL, the client's video, a line that draws, the floor every scene keeps, how to check it, and what the files leave out on purpose.
+- New `assets/scenes/scenes.js` and `scenes.css`: the working code, plain JS and CSS with no library. The page reads in full without the script, reduced motion gets stills, tracks and bands turn round on right-to-left pages, and a control inside a step, a track or a covered stack panel is brought on screen when it gets focus.
+- `web.md` §8: a variable font must keep its optical-size axis, or big headlines are drawn with the cut made for small text. Lists eight families that have one and how to check a file.
+- `web.md` §5 and `visual-design-and-ux-writing.md` §5 and §10 point to the scenes guide. On every other page the limit of one planned moment still holds.
+- New test `scripts/tests/scenes.test.mjs` with two pages that check their own moves, and new case `evals/landing-page-builds-scenes`.
 
 ## 2.7.1 (2026-12-08)
 

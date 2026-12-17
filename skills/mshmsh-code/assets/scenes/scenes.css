@@ -9,9 +9,10 @@
 /* The stage is the positioning context in every mode. */
 [data-scene] > .stage { position: relative; overflow: clip; }
 
-/* A pinned scene is (1 + --len) screens tall, and its stage stays on screen for --len of them. */
-.scenes [data-scene]:not([data-scene="arrive"]) { height: calc((1 + var(--len, 2)) * 100vh); height: calc((1 + var(--len, 2)) * 100svh); }
-.scenes [data-scene]:not([data-scene="arrive"]) > .stage { position: sticky; top: 0; height: 100vh; height: 100svh; }
+/* A pinned scene is (1 + --len) screens tall, and its stage stays on screen for --len of them.
+   Arriving and crossing scenes keep their own height. */
+.scenes [data-scene]:not([data-scene="arrive"], [data-scene="cross"]) { height: calc((1 + var(--len, 2)) * 100vh); height: calc((1 + var(--len, 2)) * 100svh); }
+.scenes [data-scene]:not([data-scene="arrive"], [data-scene="cross"]) > .stage { position: sticky; top: 0; height: 100vh; height: 100svh; }
 
 /* Steps share one place while pinned. Only the step that is on takes clicks. */
 .scenes [data-steps] { display: grid; }
@@ -23,9 +24,50 @@
    arriving one. */
 .scenes [data-fill] span { opacity: clamp(.2, calc((var(--p) / var(--fill-by, 1) * (var(--n) + 5) - var(--i)) * .5 + .2), 1); }
 
-/* The field sits behind the page and never takes a click. Put the canvas first in <body>. */
-canvas[data-field] { position: fixed; inset: 0 0 auto 0; width: 100%; height: 100vh; height: 100lvh; z-index: 0; pointer-events: none; }
+/* A sideways track: inside a pinned scene the row slides until its last item reaches the end of
+   its parent. scenes.js measures that distance (--slide), in either reading direction. Without
+   the script it is an ordinary row you can swipe. */
+[data-track] { display: flex; overflow-x: auto; }
+.scenes [data-track] { width: max-content; overflow: visible; transform: translateX(calc(var(--p) * var(--slide, 0px))); }
+
+/* A stack: each panel sticks and the next one slides over it. Give each its own ground. A panel
+   taller than the screen sticks once its last line is in view (--stick, set by scenes.js). */
+[data-stack] > * { position: relative; }
+.scenes [data-stack] > * { position: sticky; top: var(--stick, 0px); min-height: 100vh; min-height: 100svh; }
+
+/* A band: one line of words, wider than the screen, that slides sideways while it crosses the
+   screen (put it on a [data-scene="cross"]). data-band="back" slides the other way. --travel is
+   how far it moves. In right-to-left pages both turn round, so no gap opens at the line's start. */
+.scenes [data-band] { overflow: clip; }
+.scenes [data-band] > * { width: max-content; white-space: nowrap; transform: translateX(calc(var(--p) * -1 * var(--travel, 30vw) * var(--turn, 1))); }
+.scenes [data-band="back"] > * { transform: translateX(calc((var(--p) - 1) * var(--travel, 30vw) * var(--turn, 1))); }
+.scenes :is([dir="rtl"] [data-band], [data-band]:dir(rtl)) > * { --turn: -1; }
+
+/* Reveals for a photo, a video or a panel, driven by the --p of the scene it is or sits in.
+   wipe uncovers it from its bottom edge and iris from its centre, both as it comes up the screen.
+   open starts it as a card (--inset in from each edge, corners --round) and opens it to its full box. */
+.scenes [data-reveal="wipe"] { clip-path: inset(calc((1 - min(1, var(--p) * 1.8)) * 100%) 0 0 0); }
+.scenes [data-reveal="iris"] { clip-path: circle(calc(min(1, var(--p) * 1.6) * 75%) at 50% 50%); }
+.scenes [data-reveal="open"] { clip-path: inset(calc((1 - min(1, var(--p) * 1.25)) * var(--inset, 14%)) round calc((1 - min(1, var(--p) * 1.25)) * var(--round, 0px))); }
+
+/* Type that fits its line: scenes.js sizes [data-fit] so its words run the full width of its box. */
+.scenes [data-fit] { white-space: nowrap; }
+
+/* A frame: the picture inside is a little larger than its frame and drifts as the frame crosses
+   the screen (put it on a [data-scene="cross"]). */
+[data-frame] { overflow: clip; }
+.scenes [data-frame] > :is(img, picture, video) { transform: translateY(calc((var(--p) - .5) * var(--drift, -14%))) scale(1.16); }
+
+/* Lift: something inside a crossing scene that moves up faster than the page, so it passes over
+   what sits behind it. --lift is how far it travels during the pass. */
+.scenes [data-scene] [data-lift] { transform: translateY(calc((var(--p) - .5) * var(--lift, -16vh))); }
+
+/* The field sits behind the page and never takes a click. Put the canvas first in <body>.
+   It belongs to the page's first ground: while a section names another ground (data-ground),
+   the field steps aside so that ground shows. */
+canvas[data-field] { position: fixed; inset: 0 0 auto 0; width: 100%; height: 100vh; height: 100lvh; z-index: 0; pointer-events: none; transition: opacity .7s; }
 :where(canvas[data-field] ~ *) { position: relative; z-index: 1; }
+.scenes[data-on-ground]:not([data-on-ground=""]) canvas[data-field] { opacity: 0; }
 
 /* A video that fills its stage, under the stage's text. */
 video[data-scene-video] { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -35,4 +77,10 @@ video[data-scene-video] { position: absolute; inset: 0; width: 100%; height: 100
   .scenes [data-scene] { height: auto !important; }
   .scenes [data-scene] > .stage { position: relative !important; height: auto !important; }
   .scenes [data-steps] > [data-step] { grid-area: auto; pointer-events: auto; }
+  .scenes [data-track] { width: auto; overflow-x: auto; transform: none; }
+  .scenes [data-stack] > * { position: relative; top: auto; min-height: 0; }
+  .scenes [data-band] > *, .scenes [data-band="back"] > * { width: auto; white-space: normal; transform: none; }
+  .scenes [data-reveal] { clip-path: none; }
+  .scenes [data-frame] > :is(img, picture, video), .scenes [data-scene] [data-lift] { transform: none; }
+  canvas[data-field] { transition: none; }
 }

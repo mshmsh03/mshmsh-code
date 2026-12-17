@@ -200,6 +200,7 @@ Lab metrics: TTFB 0.8/1.8 s, FCP 1.8/3 s, TBT 200/600 ms.
   - Google Maps, YouTube and chat widgets sit behind a static facade or a lazy iframe.
 - **Fonts:**
   - WOFF2, self-hosted, at most 2 families × 2-3 weights, or one variable font.
+  - A variable font keeps its axes. Many downloads are cut down to the weight axis alone (Fontsource's `-wght-` files, a subset made without the other axes). A family with an optical-size axis, `opsz`, then draws a 200 px headline with the cut made for 9 px text, and it comes out heavy and blunt. Fraunces, Newsreader, Literata, Source Serif 4, Bricolage Grotesque, DM Sans, Inter and Roboto Flex all have `opsz` (checked December 2026). Use the file that keeps it (Fontsource's `-opsz-`, `-standard-` or `-full-` file, or Google Fonts with `opsz` in the request), leave `font-optical-sizing: auto` on, and check: `python3 -c "from fontTools.ttLib import TTFont; print([a.axisTag for a in TTFont('font.woff2')['fvar'].axes])"` (needs `pip install fonttools brotli`).
   - `font-display: swap` (`optional` for decorative faces).
   - Preload only the above-the-fold face, always with `crossorigin`, or it downloads twice.
   - With Google Fonts, add `&display=swap`, preconnect to `fonts.gstatic.com` with crossorigin, and never load fonts through CSS `@import`.

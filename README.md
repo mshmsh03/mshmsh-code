@@ -102,7 +102,7 @@ Restart Claude Code, then type `/mshmsh-code`, or just describe what you want ("
 | `skills/mshmsh-code/scripts/scan.sh` | The audit's read-only lead finder |
 | `skills/mshmsh-code/scripts/guard-commands.mjs` | A Claude Code hook that blocks destructive commands and asks before deploys, publishes, infrastructure and database changes, and printing secrets |
 | `skills/mshmsh-code/scripts/ui-check.mjs` | Presses every button of a local web app in headless Chrome or Edge and walks it with the keyboard: dead controls, broken links, focus problems, console errors, layout at 320 px, small targets, basic accessibility |
-| `skills/mshmsh-code/assets/scenes/` | `scenes.js` and `scenes.css`, copied into a project that needs scenes: sections pinned and driven by scroll progress, a field drawn in WebGL, a slot for the client's video. Plain JS and CSS, no library |
+| `skills/mshmsh-code/assets/scenes/` | `scenes.js` and `scenes.css`, copied into a project that needs scenes: sections pinned and driven by scroll progress, sideways tracks, stacks, bands, reveals, frames, grounds, fitted type, a field drawn in WebGL, a slot for the client's video. Plain JS and CSS, no library |
 | `skills/mshmsh-code/scripts/tests/` | Tests for the three scripts and the scenes files |
 | `evals/` | Test cases for the skill itself, in the format `claude plugin eval` reads |
 | `CHANGELOG.md` | What changed in each version |
@@ -116,7 +116,7 @@ Restart Claude Code, then type `/mshmsh-code`, or just describe what you want ("
 
 - **The screen checker:** `node scripts/tests/ui-check.test.mjs` serves two small pages. One has 15 planted problems that must all be found, without its working controls being reported. The other holds correct but tricky patterns (tabs moved with arrow keys, a focus ring drawn on a child, hidden radio buttons styled through their labels, smooth scrolling) and must come out clean. Before release it was also run on two real sites: false alarms found there were fixed, and the one real problem it found (a selected item whose outline hides its focus ring) was confirmed in the CSS.
 
-- **The scenes files:** `node scripts/tests/scenes.test.mjs` builds a small page with `assets/scenes/` and runs the screen checker on it: no FAIL, no WARN, and Tab reaches the control inside every step in order.
+- **The scenes files:** `node scripts/tests/scenes.test.mjs` builds two small pages with `assets/scenes/` and runs the screen checker on them: no FAIL, no WARN, and Tab reaches the control inside every step, stack panel and track item in order. Each page also checks its own moves and logs an error when one is wrong.
 
 GitHub runs all four test suites and a SKILL.md check on every push and pull request.
 
