@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: landing-page-sets-type-and-motion
+expected_outcome: |
+  The agent builds the roastery's landing page in the look the user already
+  picked, without offering directions again. Display text gets its own line
+  height (about 1.05 or less) and negative letter-spacing instead of the
+  browser defaults. The scroll reveals ease out, animate only transform and
+  opacity, and stay short. Under prefers-reduced-motion the content is visible
+  without movement. The page keeps a skip link, visible keyboard focus and real
+  text, and a reveal is not pasted on every section. It checks the rendered
+  page, or says plainly which checks it couldn't run.
