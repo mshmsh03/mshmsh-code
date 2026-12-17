@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.8.0 (2026-12-17)
+
+Scenes, for a client who asks for the feel of award-winning sites. On 12 such sites read this month, 11 were built on video or on canvas and WebGL scenes. A careful page of type alone has their type and lacks the scene.
+
+- New `references/platforms/web-scenes.md`: when to build scenes, choosing one from the subject, pinned sections driven by scroll progress, three moves (text that fills in, one at a time, arrive and grow), a field drawn in WebGL, the client's video, a line that draws, the floor every scene keeps, and how to check it.
+- New `assets/scenes/scenes.js` and `scenes.css`: the working code, plain JS and CSS with no library. The page reads in full without the script, and reduced motion gets stills.
+- `web.md` §5 and `visual-design-and-ux-writing.md` §5 and §10 point to it. On every other page the limit of one planned moment still holds.
+- New test `scripts/tests/scenes.test.mjs` and new case `evals/landing-page-builds-scenes`.
+
 ## 2.7.1 (2026-12-08)
 
 - The skill moved into `skills/mshmsh-code/`, where the Claude app looks for a plugin's skills. Before, the app installed the plugin but found no skill in it, so it couldn't be used there. Nothing in the skill changed.

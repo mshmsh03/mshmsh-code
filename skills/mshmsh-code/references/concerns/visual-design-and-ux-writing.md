@@ -58,7 +58,7 @@ The user's own words win: when they ask for one of these looks, build it.
 
 - **Structure is information.** Borders, numbers, dividers and labels say something about the content, so use them only when it's true: numbered steps only for real steps.
 - **The first screen** shows the most characteristic thing about the subject: the product itself, a live demo, the menu, the day's real numbers. Choose it for this product.
-- **Motion:** at most one planned moment on load or reveal. Fade-up on every section and hover effects on every card read as generated. Motion that answers an action (opening, expanding, confirming) is good when it shows what changed. Timings and reduced motion: `../platforms/web.md` §5.
+- **Motion:** at most one planned moment on load or reveal. Fade-up on every section and hover effects on every card read as generated. Motion that answers an action (opening, expanding, confirming) is good when it shows what changed. Timings and reduced motion: `../platforms/web.md` §5. When the client asks for the feel of award-winning sites, this limit gives way to scenes: `../platforms/web-scenes.md`.
 - **CSS:** keep selector specificity flat. Section classes and element classes fighting over padding and margins are a common mess.
 
 ## 6. Restraint and the quality floor
@@ -117,3 +117,4 @@ Here the design is the argument, so everything may vary.
 - **One live thing:** one real interaction from the idea (pick a size and the whole price board changes; set the loan and read the real monthly figure). It needs real content, works by thumb, has a no-JS fallback, and never blocks reading.
 - **Endings are designed:** the name at full width, a closing scene, or one quiet line, not a footer dumped in link columns.
 - **Show, don't claim:** the product doing its job, the real menu, the real numbers. No invented testimonials, customer counts or ratings.
+- **The feel of award-winning sites, when the client asks for it** ("Awwwards", "immersive", or they show you one): a careful page of type already has their type. What it lacks is a scene, something moving on the first screen and sections that change as you scroll. Read `../platforms/web-scenes.md` before building, and keep everything above.

@@ -123,6 +123,7 @@ Every screen that loads data has **loading, empty, error and success** states, d
 - **Restraint:** one deliberate entrance moment beats a fade-up on every section, which reads as AI-generated.
 - **Media:** use `<video autoplay muted loop playsinline poster>` instead of a GIF, and stop it under reduced motion.
 - **Multi-page static sites:** `@view-transition { navigation: auto; }` gives CSS-only cross-page fades.
+- **Scenes** (something moving behind the first screen, sections that stay pinned while their content changes with the scroll): only when the client asks for the feel of award-winning sites. The recipes, and ready files to copy, are in `web-scenes.md`.
 - **Smooth-scroll libraries** (Lenis and similar) take over wheel scrolling to add a glide. Add one only when the client wants that feel. It's motion, it costs a script, and the library leaves these gaps for you to close (checked on Lenis 1.3):
   - **Reduced motion:** check `prefers-reduced-motion` yourself and don't start the library at all. Lenis's own handling only softens scrolling done in code, not the wheel. Listen for the setting changing.
   - **A link clicked mid-glide:** the router puts the new page at the top, and the glide that's still running scrolls it back down. Lenis: `stopInertiaOnNavigate: true`.

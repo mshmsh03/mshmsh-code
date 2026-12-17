@@ -145,6 +145,7 @@ Details: `references/build/decisions-and-problem-solving.md` §8-10; for bugs, `
 | Read | When |
 |---|---|
 | `references/platforms/web.md` | Any web UI, in any framework |
+| `references/platforms/web-scenes.md` | The client asks for the feel of award-winning sites ("Awwwards", "immersive", or they show you one): a moving first screen and sections that change with the scroll, with ready files in `assets/scenes/` |
 | `references/platforms/backend-and-apis.md` | Servers, APIs, databases, background jobs, Firebase/Supabase and other backend services |
 | `references/platforms/mobile.md` | iOS and Android: native, Flutter, React Native/Expo |
 | `references/platforms/desktop.md` | Windows, macOS and Linux apps |
