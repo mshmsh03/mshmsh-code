@@ -51,6 +51,7 @@
   // The page checks itself: ui-check reports a console error as a FAIL, which fails scenes.test.mjs.
   addEventListener('load', () => {
     const say = (ok, what) => { if (!ok) console.error('scenes self-check: ' + what); };
+    if (matchMedia('(max-height: 28rem)').matches) return; // short.html checks the flat page from outside
     say(document.documentElement.classList.contains('scenes'), 'scenes.js did not add .scenes');
     say(document.querySelectorAll('[data-fill] span').length === 7, '[data-fill] was not split into its 7 words');
     say(document.querySelector('[data-fill]').style.getPropertyValue('--n') === '7', '--n is not the word count');

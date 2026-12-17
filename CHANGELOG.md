@@ -8,7 +8,8 @@ Scenes, for a client who asks for the feel of award-winning sites. 78 Awwwards w
 - New `assets/scenes/scenes.js` and `scenes.css`: the working code, plain JS and CSS with no library. The page reads in full without the script, reduced motion gets stills, tracks and bands turn round on right-to-left pages, and a control inside a step, a track or a covered stack panel is brought on screen when it gets focus.
 - `web.md` §8: a variable font must keep its optical-size axis, or big headlines are drawn with the cut made for small text. Lists eight families that have one and how to check a file.
 - `web.md` §5 and `visual-design-and-ux-writing.md` §5 and §10 point to the scenes guide. On every other page the limit of one planned moment still holds.
-- New test `scripts/tests/scenes.test.mjs` with two pages that check their own moves, and new case `evals/landing-page-builds-scenes`.
+- A screen under 28rem tall (a phone on its side, a laptop zoomed to 200%) gets the flat layout, because a pinned stage cut off its own content there: on a 740 × 360 screen all five links in a sliding row were never on screen. Found by a test build. In the flat layout every word of a text fill is lit, and a control partly hidden at the edge of a swipe row is brought in whole when it gets focus.
+- New test `scripts/tests/scenes.test.mjs` with two pages that check their own moves, a third that checks both on a short screen, and new case `evals/landing-page-builds-scenes`.
 
 ## 2.7.1 (2026-12-08)
 

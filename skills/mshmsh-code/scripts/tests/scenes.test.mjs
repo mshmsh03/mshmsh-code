@@ -54,6 +54,7 @@ const base = `http://127.0.0.1:${server.address().port}/scripts/tests/fixtures/s
 const pages = [
   { file: "index.html", wait: 400, stops: ["Order samoon", "Order naan"] },
   { file: "moves.html", wait: 6000, stops: ["About the flour", "About the oven", "Order loaf one", "Order loaf two", "Order loaf three", "Order loaf four"] },
+  { file: "short.html", wait: 6000, stops: [] }, // both pages in frames 360 px tall: they must lay out flat
 ];
 
 try {
@@ -76,7 +77,7 @@ try {
     check(result.summary.warn === 0, `${file}: no WARN${result.summary.warn ? `: ${listed("WARN")}` : ""}`);
     const stops = (result.pages[0]?.keyboard ?? []).map((s) => s.name);
     const places = wanted.map((name) => stops.indexOf(name));
-    check(places.every((at, i) => at >= 0 && (i === 0 || at > places[i - 1])), `${file}: Tab reaches ${wanted.join(", ")}, in order (${stops.join(", ")})`);
+    if (wanted.length) check(places.every((at, i) => at >= 0 && (i === 0 || at > places[i - 1])), `${file}: Tab reaches ${wanted.join(", ")}, in order (${stops.join(", ")})`);
   }
 } finally {
   server.close();

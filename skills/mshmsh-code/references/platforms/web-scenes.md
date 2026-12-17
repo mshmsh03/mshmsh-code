@@ -68,6 +68,8 @@ Load `scenes.css` before the page's own stylesheet and `<script src="scenes.js" 
 - It writes each scene's progress into the CSS variable `--p`, splits `data-fill` text into words, turns steps on one at a time, measures tracks, stacks and fitted type, names the ground, draws the field, and plays or pauses the video.
 - When a control gets keyboard focus inside a step, a track or a covered stack panel, it scrolls the page so the control is on screen and uncovered.
 - Under `prefers-reduced-motion: reduce` it pins nothing, shows every step, turns a track into a row you swipe, clips and moves nothing, draws one still frame of the field and leaves the video paused.
+- On a screen under 28rem tall (a phone on its side, a laptop zoomed to 200%) a pinned stage would cut off its own content, so the page is laid out the same flat way. The field and the video still move there.
+- The page's own CSS for stills uses the same condition: `@media (prefers-reduced-motion: reduce), (max-height: 28rem)`.
 - Every part is switched on by an attribute. A page uses the ones its content calls for and ignores the rest.
 
 ## 4. Scenes and `--p`
@@ -334,7 +336,7 @@ path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round;
 
 - Screenshot the start, middle and end of every pinned scene at 390 and 1440 px wide. For a track, the first item is whole at the start and the last is whole at the end. For a band, no gap opens at either edge.
 - On a right-to-left page, check the track and the band once more: both turn round.
-- Do it again with reduced motion on, and once with scripts blocked.
+- Do it again with reduced motion on, once with scripts blocked, and once at 740 × 360 (a phone on its side): nothing pinned, and Tab shows every control whole.
 - Walk the page with Tab and watch every stop land on screen.
 - Run `scripts/ui-check.mjs`. It reads decorative `aria-hidden` type as low-contrast text; name that FAIL in the report instead of raising the contrast.
 - Say what you couldn't check. A headless browser draws the field in software, so it can't tell you the frame rate on the client's phone.

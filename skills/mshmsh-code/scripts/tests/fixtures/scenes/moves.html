@@ -70,6 +70,7 @@
   // The page checks itself: ui-check reports a console error as a FAIL, which fails scenes.test.mjs.
   addEventListener('load', async () => {
     const say = (ok, what) => { if (!ok) console.error('scenes self-check: ' + what); };
+    if (matchMedia('(max-height: 28rem)').matches) return; // short.html checks the flat page from outside
     const settle = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 80))));
     const top = (el) => el.getBoundingClientRect().top + scrollY;
     const shown = (el) => { // on screen and nothing over it

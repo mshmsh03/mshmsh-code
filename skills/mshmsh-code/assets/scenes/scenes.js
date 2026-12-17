@@ -6,6 +6,10 @@
 (() => {
   const root = document.documentElement;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
+  /* A screen too short to hold a stage (a phone on its side, a laptop zoomed to 200%) gets the flat
+     page too: nothing pinned and every step shown, or a pinned stage cuts off its own content.
+     The field and the video still move there. scenes.css uses the same condition. */
+  const flat = matchMedia('(prefers-reduced-motion: reduce), (max-height: 28rem)');
   const clamp = (v) => Math.min(1, Math.max(0, v));
   root.classList.add('scenes'); // scenes.css pins nothing and hides nothing until this line has run
 
@@ -38,7 +42,7 @@
     for (const s of scenes) {
       const box = s.el.getBoundingClientRect();
       const span = s.kind === 'arrive' ? vh : s.kind === 'cross' ? vh + box.height : box.height - vh;
-      const p = still.matches ? s.rest
+      const p = flat.matches ? s.rest
         : span > 0 ? clamp((s.kind === 'arrive' || s.kind === 'cross' ? vh - box.top : -box.top) / span)
         : Number(box.top <= 0);
       s.el.style.setProperty('--p', p.toFixed(4));
@@ -46,7 +50,7 @@
       const on = Math.min(s.steps.length - 1, Math.floor(p * s.steps.length));
       if (on === s.on) continue;
       s.on = on;
-      s.steps.forEach((step, i) => step.classList.toggle('is-on', still.matches || i === on));
+      s.steps.forEach((step, i) => step.classList.toggle('is-on', flat.matches || i === on));
       s.el.dispatchEvent(new CustomEvent('step', { detail: on }));
     }
     field?.wake();
@@ -68,7 +72,7 @@
     new ResizeObserver(size).observe(s.track); // also runs once now, and again when pictures or fonts arrive
     addEventListener('resize', size);
   }
-  still.addEventListener('change', () => { for (const s of scenes) s.on = -1; queue(); });
+  flat.addEventListener('change', () => { for (const s of scenes) s.on = -1; queue(); });
 
   /* Text that fills in: each [data-fill] is split into words. A word gets its place in --i and
      the element gets the count in --n; scenes.css lights the words from the scene's --p. */
@@ -90,11 +94,16 @@
   for (const s of scenes) {
     if (!s.steps.length && !s.track) continue;
     s.el.addEventListener('focusin', (event) => {
-      if (still.matches) return;
       const target = event.target;
       const i = s.steps.findIndex((step) => step.contains(target));
       const inTrack = Boolean(s.track?.contains(target));
       if (i < 0 && !inTrack) return;
+      if (flat.matches) {
+        // The track is a row you swipe. The browser leaves a control that is partly in view where it
+        // is, cut by the edge, so bring it in whole.
+        if (inTrack) requestAnimationFrame(() => target.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+        return;
+      }
       requestAnimationFrame(() => {
         const box = s.el.getBoundingClientRect();
         const top = box.top + scrollY, room = box.height - innerHeight;
@@ -121,7 +130,7 @@
     new ResizeObserver(size).observe(stack);
     addEventListener('resize', size);
     stack.addEventListener('focusin', (event) => {
-      if (still.matches) return;
+      if (flat.matches) return;
       const i = panels.findIndex((panel) => panel.contains(event.target));
       const next = panels[i + 1];
       if (!next) return;

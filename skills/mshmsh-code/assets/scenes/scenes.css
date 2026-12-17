@@ -72,15 +72,22 @@ canvas[data-field] { position: fixed; inset: 0 0 auto 0; width: 100%; height: 10
 /* A video that fills its stage, under the stage's text. */
 video[data-scene-video] { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
-/* Stills: nothing pinned, every step shown, in page order. */
-@media (prefers-reduced-motion: reduce) {
+/* Flat: nothing pinned, every step shown, in page order. Used for reduced motion, and on a screen
+   too short to hold a stage (a phone on its side, a laptop zoomed to 200%), where a pinned stage
+   would cut off its own content. scenes.js uses the same condition; so do the page's own stills. */
+@media (prefers-reduced-motion: reduce), (max-height: 28rem) {
   .scenes [data-scene] { height: auto !important; }
   .scenes [data-scene] > .stage { position: relative !important; height: auto !important; }
   .scenes [data-steps] > [data-step] { grid-area: auto; pointer-events: auto; }
+  .scenes [data-fill] span { opacity: 1; }
   .scenes [data-track] { width: auto; overflow-x: auto; transform: none; }
   .scenes [data-stack] > * { position: relative; top: auto; min-height: 0; }
   .scenes [data-band] > *, .scenes [data-band="back"] > * { width: auto; white-space: normal; transform: none; }
   .scenes [data-reveal] { clip-path: none; }
   .scenes [data-frame] > :is(img, picture, video), .scenes [data-scene] [data-lift] { transform: none; }
+}
+
+/* Stills: nothing moves by itself. */
+@media (prefers-reduced-motion: reduce) {
   canvas[data-field] { transition: none; }
 }

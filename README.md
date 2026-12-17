@@ -116,7 +116,7 @@ Restart Claude Code, then type `/mshmsh-code`, or just describe what you want ("
 
 - **The screen checker:** `node scripts/tests/ui-check.test.mjs` serves two small pages. One has 15 planted problems that must all be found, without its working controls being reported. The other holds correct but tricky patterns (tabs moved with arrow keys, a focus ring drawn on a child, hidden radio buttons styled through their labels, smooth scrolling) and must come out clean. Before release it was also run on two real sites: false alarms found there were fixed, and the one real problem it found (a selected item whose outline hides its focus ring) was confirmed in the CSS.
 
-- **The scenes files:** `node scripts/tests/scenes.test.mjs` builds two small pages with `assets/scenes/` and runs the screen checker on them: no FAIL, no WARN, and Tab reaches the control inside every step, stack panel and track item in order. Each page also checks its own moves and logs an error when one is wrong.
+- **The scenes files:** `node scripts/tests/scenes.test.mjs` builds two small pages with `assets/scenes/` and runs the screen checker on them: no FAIL, no WARN, and Tab reaches the control inside every step, stack panel and track item in order. Each page also checks its own moves and logs an error when one is wrong. A third page holds both in frames 360 px tall and checks that they lay out flat there.
 
 GitHub runs all four test suites and a SKILL.md check on every push and pull request.
 
