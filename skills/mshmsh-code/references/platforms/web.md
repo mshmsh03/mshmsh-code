@@ -125,6 +125,7 @@ Every screen that loads data has **loading, empty, error and success** states, d
 - **Restraint:** one deliberate entrance moment beats a fade-up on every section, which reads as AI-generated.
 - **Media:** use `<video autoplay muted loop playsinline poster>` instead of a GIF, and stop it under reduced motion.
 - **Multi-page static sites:** `@view-transition { navigation: auto; }` gives CSS-only cross-page fades.
+- **Scenes** (something moving behind the first screen, sections that stay pinned while their content changes with the scroll): only when the client asks for the feel of award-winning sites. The recipes, and ready files to copy, are in `web-scenes.md`.
 - **Smooth-scroll libraries** (Lenis and similar) take over wheel scrolling to add a glide. Add one only when the client wants that feel. It's motion, it costs a script, and the library leaves these gaps for you to close (checked on Lenis 1.3):
   - **Reduced motion:** check `prefers-reduced-motion` yourself and don't start the library at all. Lenis's own handling only softens scrolling done in code, not the wheel. Listen for the setting changing.
   - **A link clicked mid-glide:** the router puts the new page at the top, and the glide that's still running scrolls it back down. Lenis: `stopInertiaOnNavigate: true`.
@@ -201,6 +202,7 @@ Lab metrics: TTFB 0.8/1.8 s, FCP 1.8/3 s, TBT 200/600 ms.
   - Google Maps, YouTube and chat widgets sit behind a static facade or a lazy iframe.
 - **Fonts:**
   - WOFF2, self-hosted, at most 2 families × 2-3 weights, or one variable font.
+  - A variable font keeps its axes. Many downloads are cut down to the weight axis alone (Fontsource's `-wght-` files, a subset made without the other axes). A family with an optical-size axis, `opsz`, then draws a 200 px headline with the cut made for 9 px text, and it comes out heavy and blunt. Fraunces, Newsreader, Literata, Source Serif 4, Bricolage Grotesque, DM Sans, Inter and Roboto Flex all have `opsz` (checked December 2026). Use the file that keeps it (Fontsource's `-opsz-`, `-standard-` or `-full-` file, or Google Fonts with `opsz` in the request), leave `font-optical-sizing: auto` on, and check: `python3 -c "from fontTools.ttLib import TTFont; print([a.axisTag for a in TTFont('font.woff2')['fvar'].axes])"` (needs `pip install fonttools brotli`).
   - `font-display: swap` (`optional` for decorative faces).
   - Preload only the above-the-fold face, always with `crossorigin`, or it downloads twice.
   - With Google Fonts, add `&display=swap`, preconnect to `fonts.gstatic.com` with crossorigin, and never load fonts through CSS `@import`.

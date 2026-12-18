@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scenes test page</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/assets/scenes/scenes.css">
+<style>
+  body { margin: 0; background: #101418; color: #f2efe8; font: 1.0625rem/1.5 system-ui, sans-serif; }
+  a { display: inline-block; min-height: 44px; padding: 12px 0; color: inherit; }
+  :focus-visible { outline: 2px solid #e9b44c; outline-offset: 4px; }
+  .skip { position: fixed; top: 8px; left: 8px; z-index: 5; padding: 12px 16px; background: #f2efe8; color: #101418; transform: translateY(-300%); }
+  .skip:focus { transform: none; }
+  .stage { padding: 2rem; }
+  h1, h2 { margin: 0; font-size: clamp(2.5rem, 9vw, 8rem); line-height: .9; }
+  ol { margin: 0; padding: 0; list-style: none; }
+  .scenes [data-step] { opacity: 0; transition: opacity .2s; }
+  .scenes [data-step].is-on { opacity: 1; }
+  .closing { min-height: 100vh; padding: 2rem; }
+  .closing h2 { transform-origin: left center; transform: scale(calc(.8 + .2 * var(--p))); }
+  @media (prefers-reduced-motion: reduce) { .scenes [data-step] { transition: none; } }
+</style>
+<script>
+  // Every transition that starts while scenes.js takes over the page. The self-check below wants none.
+  window.takeoverTransitions = [];
+  addEventListener('transitionrun', (event) => { if (!document.documentElement.classList.contains('scenes-settled')) takeoverTransitions.push(event.propertyName); }, true);
+</script>
+<script src="/assets/scenes/scenes.js" defer></script>
+</head>
+<body>
+<canvas data-field data-drift="0,1" aria-hidden="true" style="--field-ground: #101418; --field-a: #e9b44c; --field-b: #f2efe8"></canvas>
+<a class="skip" href="#main">Skip to content</a>
+<main id="main">
+  <section data-scene data-rest="0" style="--len: .5" data-field-amount="1" data-field-origin="0.8,0">
+    <div class="stage">
+      <h1>Bakery on the corner</h1>
+      <p data-fill>Bread baked every morning on the corner.</p>
+      <a href="#breads">See the breads</a>
+    </div>
+  </section>
+  <section id="breads" data-scene style="--len: 2">
+    <div class="stage">
+      <h2>Two breads</h2>
+      <ol data-steps>
+        <li data-step id="samoon"><h3>Samoon</h3><p>500 IQD</p><a href="#samoon">Order samoon</a></li>
+        <li data-step id="naan"><h3>Naan</h3><p>750 IQD</p><a href="#naan">Order naan</a></li>
+      </ol>
+    </div>
+  </section>
+  <section class="closing" data-scene="arrive" data-field-amount=".4">
+    <h2>Open every morning</h2>
+  </section>
+</main>
+<script>
+  // The page checks itself: ui-check reports a console error as a FAIL, which fails scenes.test.mjs.
+  addEventListener('load', async () => {
+    const say = (ok, what) => { if (!ok) console.error('scenes self-check: ' + what); };
+    if (matchMedia('(max-height: 28rem)').matches) return; // short.html checks the flat page from outside
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done))));
+    say(document.documentElement.classList.contains('scenes-settled'), 'scenes.js never let transitions back on');
+    say(takeoverTransitions.length === 0, `transitions ran while scenes.js took over the page: ${takeoverTransitions.join(', ')}`);
+    say(document.documentElement.classList.contains('scenes'), 'scenes.js did not add .scenes');
+    say(document.querySelectorAll('[data-fill] span').length === 7, '[data-fill] was not split into its 7 words');
+    say(document.querySelector('[data-fill]').style.getPropertyValue('--n') === '7', '--n is not the word count');
+    say(document.querySelector('[data-scene]').style.getPropertyValue('--p') !== '', '--p was not written on the scene');
+    say(document.querySelectorAll('#breads [data-step].is-on').length >= 1, 'no step is on');
+  });
+</script>
+</body>
+</html>

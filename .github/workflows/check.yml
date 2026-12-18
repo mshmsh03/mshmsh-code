@@ -18,6 +18,7 @@ jobs:
         run: |
           node --check skills/mshmsh-code/scripts/guard-commands.mjs
           node --check skills/mshmsh-code/scripts/ui-check.mjs
+          node --check skills/mshmsh-code/assets/scenes/scenes.js
           bash -n skills/mshmsh-code/scripts/scan.sh
       - name: SKILL.md and the files the docs name
         run: node .github/check-skill.mjs
@@ -27,5 +28,9 @@ jobs:
         run: bash skills/mshmsh-code/scripts/tests/scan.test.sh
       - name: UI check tests (headless Chrome, which the runner has)
         run: node skills/mshmsh-code/scripts/tests/ui-check.test.mjs
+        env:
+          UI_CHECK_REQUIRE_BROWSER: "1"
+      - name: Scenes tests (headless Chrome)
+        run: node skills/mshmsh-code/scripts/tests/scenes.test.mjs
         env:
           UI_CHECK_REQUIRE_BROWSER: "1"

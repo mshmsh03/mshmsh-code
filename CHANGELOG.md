@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.9.0 (2026-12-18)
+
+Scenes, for a client who asks for the feel of award-winning sites. 78 Awwwards winners were opened and measured this month: 69 had video or a canvas, and of the 46 that scroll like a page, 41 clip pictures with `clip-path`, 35 pin a section, 31 change ground on the way down and 29 run a row wider than the screen. A careful page of type alone has their type and lacks all of that.
+
+- New `references/platforms/web-scenes.md`: when to build scenes, what the winners do and how often, choosing each move from what the client gave you, scenes driven by scroll progress (pinned, arriving, crossing), the moves (text that fills in, one at a time, arrive and grow, a sideways track, a stack, a band, reveals, frames and lift, grounds, fitted type), a field drawn in WebGL, the client's video, a line that draws, the floor every scene keeps, how to check it, and what the files leave out on purpose.
+- New `assets/scenes/scenes.js` and `scenes.css`: the working code, plain JS and CSS with no library. The page reads in full without the script, reduced motion gets stills, tracks and bands turn round on right-to-left pages, and a control inside a step, a track or a covered stack panel is brought on screen when it gets focus.
+- `web.md` §8: a variable font must keep its optical-size axis, or big headlines are drawn with the cut made for small text. Lists eight families that have one and how to check a file.
+- `web.md` §5 and `visual-design-and-ux-writing.md` §5 and §10 point to the scenes guide. On every other page the limit of one planned moment still holds.
+- A screen under 28rem tall (a phone on its side, a laptop zoomed to 200%) gets the flat layout, because a pinned stage cut off its own content there: on a 740 × 360 screen all five links in a sliding row were never on screen. Found by a test build. In the flat layout every word of a text fill is lit, and a control partly hidden at the edge of a swipe row is brought in whole when it gets focus.
+- Five more faults a second test build (a carpet shop) found, each now fixed in the scene files and checked by the test pages: pictures in a sliding row loaded only once they had slid on screen, so they slid in empty; an arriving scene at the very end of the page stopped part of the way; fitted type in a font with an optical-size axis overshot on phones; a section faded from its still look into its scene on load; and the field glided in from the middle of the screen instead of starting where the first screen asks.
+- The guide's recipe for a button that follows the page put it last in the Tab order. It is now a fixed button placed right after the opening's words, with a three-line way to hide it while the closing section shows its own.
+- `ui-check.mjs` lets the page settle after its Tab walk before it measures contrast. On the carpet page, which changes colour as it scrolls, it reported a false contrast FAIL in 5 of 6 runs with axe, measured halfway through a colour fade; 0 of 6 after.
+- New test `scripts/tests/scenes.test.mjs` with two pages that check their own moves, a third that checks both on a short screen, and new case `evals/landing-page-builds-scenes`.
+
 ## 2.8.0 (2026-12-17)
 
 Measurements from a design research run (12 award-winning sites read in a browser, and the jury scores of 100 Awwwards winners), kept to what this skill didn't already say.

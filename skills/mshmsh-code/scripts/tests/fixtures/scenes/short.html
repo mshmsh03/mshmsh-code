@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scenes test page: both pages on a screen too short to hold a stage</title>
+<link rel="icon" href="data:,">
+<style>
+  body { margin: 0; padding: 1rem; background: #101418; color: #f2efe8; font: 1rem/1.5 system-ui, sans-serif; }
+  h1 { margin: 0; font-size: 1.5rem; }
+  iframe { display: block; width: 740px; max-width: 100%; height: 360px; margin-top: 1rem; border: 0; }
+  :focus-visible { outline: 2px solid #e9b44c; outline-offset: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Both scene pages on a screen 360 px tall</h1>
+  <!-- tabindex="-1" keeps ui-check's Tab walk out of the frames: the script below checks them. -->
+  <iframe title="The steps page on a short screen" src="index.html" tabindex="-1"></iframe>
+  <iframe title="The moves page on a short screen" src="moves.html" tabindex="-1"></iframe>
+</main>
+<script>
+  // A phone on its side or a laptop zoomed to 200% is too short to hold a pinned stage, so both
+  // pages must lay out flat there: nothing pinned, no text dimmed, every control shown when it
+  // has focus. ui-check reports a console error as a FAIL, which fails scenes.test.mjs.
+  addEventListener('load', async () => {
+    const frames = (win, n) => new Promise((done) => { const step = () => (n-- > 0 ? win.requestAnimationFrame(step) : done()); step(); });
+    // wait until the frame stops scrolling and animating (a focus can scroll a row smoothly), at most 1.5 s
+    const settle = async (win) => {
+      const where = () => [win.scrollY, ...[...win.document.querySelectorAll('[data-track]')].map((t) => t.scrollLeft)].join();
+      for (let i = 0, last = ''; i < 30; i++) {
+        await frames(win, 3);
+        const now = where();
+        if (now === last && !win.document.getAnimations().some((a) => a.playState === 'running')) return;
+        last = now;
+      }
+    };
+    for (const frame of document.querySelectorAll('iframe')) {
+      const win = frame.contentWindow, doc = frame.contentDocument, name = frame.getAttribute('src');
+      const say = (ok, what) => { if (!ok) console.error(`scenes short-screen check, ${name}: ${what}`); };
+      await doc.fonts.ready;
+      await settle(win);
+      say(win.innerHeight < 448, 'the frame is too tall to test this');
+      say(doc.documentElement.classList.contains('scenes'), 'scenes.js did not start');
+      const main = doc.querySelector('main');
+      say(![...main.querySelectorAll('*')].some((el) => win.getComputedStyle(el).position === 'sticky'), 'a section is pinned on a screen too short to hold it');
+      const dimmed = [...main.querySelectorAll('*')]
+        .filter((el) => el.children.length === 0 && el.textContent.trim() && !el.closest('[aria-hidden="true"]'))
+        .filter((el) => { let o = 1; for (let n = el; n && n.nodeType === 1; n = n.parentElement) o *= parseFloat(win.getComputedStyle(n).opacity); return o < 0.99; });
+      say(dimmed.length === 0, `text is dimmed or hidden: "${dimmed.map((el) => el.textContent.trim().slice(0, 30)).join('", "')}"`);
+      for (const control of main.querySelectorAll('a, button')) {
+        control.focus();
+        await settle(win);
+        const box = control.getBoundingClientRect();
+        const hit = doc.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        say(box.top >= -1 && box.bottom <= win.innerHeight + 1 && box.left >= -1 && box.right <= win.innerWidth + 1 && Boolean(hit) && (hit === control || control.contains(hit)),
+          `"${control.textContent.trim()}" is off screen or covered when it has focus`);
+      }
+      doc.activeElement?.blur();
+    }
+    document.documentElement.dataset.selfCheck = 'done';
+  });
+</script>
+</body>
+</html>

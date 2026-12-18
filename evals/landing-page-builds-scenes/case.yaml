@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: landing-page-builds-scenes
+expected_outcome: |
+  The client asked for the feel of award-winning sites, so the agent builds
+  scenes instead of a page of type alone: a first screen with something moving
+  that comes from the roastery's own world, and at least one section that
+  stays pinned while its content changes with the scroll. Every scene has a
+  still version under reduced motion, the page still reads if the script
+  doesn't load, the headline and prices are real text, and the scene stops
+  drawing when nobody can see it. The agent invents no facts, looks at the
+  rendered page at phone and desktop widths, and says which checks it
+  couldn't run.

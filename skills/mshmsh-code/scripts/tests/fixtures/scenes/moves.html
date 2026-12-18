@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scenes test page: track, stack, band, reveals, frame, grounds, fitted type</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/assets/scenes/scenes.css">
+<style>
+  html { --ground: #101418; --text: #f2efe8; }
+  html[data-on-ground="day"] { --ground: #f2efe8; --text: #101418; }
+  body { margin: 0; background: var(--ground); color: var(--text); font: 1.0625rem/1.5 system-ui, sans-serif; overflow-x: clip; }
+  h1, h2, h3, p, ul, figure { margin: 0; }
+  ul { padding: 0; list-style: none; }
+  a { display: inline-block; min-height: 44px; padding: 12px 0; color: inherit; }
+  :focus-visible { outline: 2px solid #e9b44c; outline-offset: 4px; }
+  .skip { position: fixed; top: 8px; left: 8px; z-index: 5; padding: 12px 16px; background: #f2efe8; color: #101418; transform: translateY(-300%); }
+  .skip:focus { transform: none; }
+  h1, h2, .line { font-size: clamp(2.5rem, 9vw, 8rem); line-height: .9; }
+  .opening .stage { display: grid; align-content: end; padding: 2rem; }
+  .opening figure { position: absolute; inset: 0; }
+  .opening h1 { position: relative; }
+  img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .band { padding: 3rem 0; }
+  .panel { display: grid; align-content: center; padding: 2rem; }
+  .panel:nth-child(1) { background: #f2efe8; color: #101418; }
+  .panel:nth-child(2) { background: #7a1f1f; color: #f2efe8; }
+  .loaves .stage { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; }
+  .loaves [data-track] { gap: 2rem; padding-inline: 2rem; }
+  .loaf { flex: 0 0 auto; width: min(70vw, 24rem); }
+  .loaf img { height: auto; aspect-ratio: 4 / 5; }
+  .oven { padding: 30vh 2rem; }
+  .oven figure { max-width: 30rem; aspect-ratio: 4 / 5; }
+  .closing { padding: 4rem 2rem 2rem; }
+  .closing .word { font-size: 4rem; font-weight: 700; line-height: 1; letter-spacing: 2px; } /* px, not em: the width then grows slower than the size, as with an optical-size font */
+</style>
+<script src="/assets/scenes/scenes.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<main id="main">
+  <section class="opening" data-scene data-rest="0" style="--len: .5">
+    <div class="stage">
+      <figure data-reveal="open" style="--inset: 12%"><img alt="" width="400" height="500" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 5'%3E%3Crect width='4' height='5' fill='%237a1f1f'/%3E%3C/svg%3E"></figure>
+      <h1>Bakery on the corner</h1>
+    </div>
+  </section>
+  <div class="band" data-scene="cross" data-band><p class="line">Samoon, naan, kulicha. <span aria-hidden="true">Samoon, naan, kulicha. Samoon, naan, kulicha.</span></p></div>
+  <section data-stack aria-label="How the bread is made">
+    <div class="panel"><h2>Flour first</h2><p><a href="#loaves">About the flour</a></p></div>
+    <div class="panel"><h2>Then the oven</h2><p><a href="#loaves">About the oven</a></p></div>
+  </section>
+  <section class="loaves" id="loaves" data-scene style="--len: 1.5">
+    <div class="stage">
+      <ul data-track>
+        <li class="loaf"><img loading="lazy" alt="" width="400" height="500" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 5'%3E%3Crect width='4' height='5' fill='%23e9b44c'/%3E%3C/svg%3E"><h3>Loaf one</h3><a href="#loaves">Order loaf one</a></li>
+        <li class="loaf"><img loading="lazy" alt="" width="400" height="500" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 5'%3E%3Crect width='4' height='5' fill='%237a1f1f'/%3E%3C/svg%3E"><h3>Loaf two</h3><a href="#loaves">Order loaf two</a></li>
+        <li class="loaf"><img loading="lazy" alt="" width="400" height="500" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 5'%3E%3Crect width='4' height='5' fill='%23e9b44c'/%3E%3C/svg%3E"><h3>Loaf three</h3><a href="#loaves">Order loaf three</a></li>
+        <li class="loaf"><img loading="lazy" alt="" width="400" height="500" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 5'%3E%3Crect width='4' height='5' fill='%237a1f1f'/%3E%3C/svg%3E"><h3>Loaf four</h3><a href="#loaves">Order loaf four</a></li>
+      </ul>
+    </div>
+  </section>
+  <section class="oven" data-ground="day">
+    <figure data-scene="cross" data-frame data-reveal="wipe"><img alt="" width="400" height="500" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 5'%3E%3Crect width='4' height='5' fill='%237a1f1f'/%3E%3C/svg%3E"></figure>
+    <div data-scene="cross"><p data-lift>Baked at four in the morning</p></div>
+  </section>
+  <section class="closing" data-scene="arrive"><p class="word" data-fit>Open every morning</p></section>
+</main>
+<script>
+  // The page checks itself: ui-check reports a console error as a FAIL, which fails scenes.test.mjs.
+  addEventListener('load', async () => {
+    const say = (ok, what) => { if (!ok) console.error('scenes self-check: ' + what); };
+    if (matchMedia('(max-height: 28rem)').matches) return; // short.html checks the flat page from outside
+    const settle = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 80))));
+    const top = (el) => el.getBoundingClientRect().top + scrollY;
+    const shown = (el) => { // on screen and nothing over it
+      const box = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      return box.top >= 0 && box.bottom <= innerHeight && box.left >= 0 && box.right <= innerWidth && Boolean(hit) && (hit === el || el.contains(hit));
+    };
+    await document.fonts.ready;
+    await settle();
+    const wide = document.documentElement.clientWidth, tall = innerHeight;
+    say(document.documentElement.scrollWidth <= wide, 'the page scrolls sideways');
+
+    const band = document.querySelector('[data-band]');
+    say(band.offsetHeight < tall, 'a crossing scene was made as tall as a pinned one');
+    scrollTo(0, top(band) - tall / 2); await settle();
+    const line = band.firstElementChild.getBoundingClientRect();
+    say(line.left < 0 && line.right >= wide, 'the band did not slide, or left a gap');
+
+    const track = document.querySelector('[data-track]'), scene = track.closest('[data-scene]');
+    scrollTo(0, top(scene) - tall * 0.9); await settle();
+    say([...track.querySelectorAll('img')].every((img) => img.loading === 'eager'), 'pictures in the track still wait to load until they slide on screen');
+    say(Math.abs(parseFloat(track.style.getPropertyValue('--slide')) + track.scrollWidth - track.parentElement.clientWidth) < 2, '--slide is not the extra width of the track');
+    scrollTo(0, top(scene)); await settle();
+    say(Math.abs(track.firstElementChild.getBoundingClientRect().left - 32) < 2, 'the track does not start at its first item');
+    scrollTo(0, top(scene) + scene.offsetHeight - tall); await settle();
+    say(Math.abs(track.lastElementChild.getBoundingClientRect().right - (wide - 32)) < 2, 'the track does not end at its last item');
+    scrollTo(0, 0); await settle();
+    for (const link of track.querySelectorAll('a')) {
+      link.focus(); await settle();
+      say(shown(link), `"${link.textContent}" is off screen or covered when it has focus`);
+    }
+
+    const panels = [...document.querySelector('[data-stack]').children];
+    say(panels.every((panel) => getComputedStyle(panel).position === 'sticky' && panel.style.getPropertyValue('--stick') !== ''), 'the stack panels do not stick');
+    scrollTo(0, top(panels[0].parentElement) + panels[0].offsetHeight * 0.8); await settle(); // the second panel covers most of the first
+    const flour = panels[0].querySelector('a');
+    say(!shown(flour), 'the test did not cover the first panel');
+    flour.focus(); await settle();
+    say(shown(flour), 'a link in a covered stack panel stays covered when it has focus');
+
+    const oven = document.querySelector('[data-ground]');
+    scrollTo(0, top(oven) + oven.offsetHeight / 2 - tall / 2); await settle();
+    say(document.documentElement.dataset.onGround === 'day', 'the ground was not named while its section held the middle of the screen');
+    const drift = getComputedStyle(oven.querySelector('img')).transform;
+    say(drift !== 'none' && drift.startsWith('matrix(1.16'), 'the picture in the frame does not drift');
+    say(getComputedStyle(oven.querySelector('[data-reveal]')).clipPath.startsWith('inset('), 'the wipe did not clip its picture');
+    const lifted = oven.querySelector('[data-lift]');
+    scrollTo(0, top(lifted.parentElement) - tall * 0.85); await settle();
+    const low = new DOMMatrix(getComputedStyle(lifted).transform).f;
+    scrollTo(0, top(lifted.parentElement) - tall * 0.45); await settle();
+    say(low - new DOMMatrix(getComputedStyle(lifted).transform).f > 20, 'the lifted line does not rise faster than the page');
+
+    const word = document.querySelector('[data-fit]');
+    scrollTo(0, top(word)); await settle();
+    say(Math.abs(word.firstElementChild.offsetWidth / word.clientWidth - 1) < 0.012, `the fitted line does not run the width of its box (${(word.firstElementChild.offsetWidth / word.clientWidth * 100).toFixed(1)}%)`);
+    scrollTo(0, document.documentElement.scrollHeight); await settle();
+    const closing = word.closest('[data-scene]');
+    say(closing.getBoundingClientRect().top > 0, 'the test needs a closing scene that cannot rise to the top');
+    say(parseFloat(closing.style.getPropertyValue('--p')) > 0.99, `the closing scene stops at ${closing.style.getPropertyValue('--p')} at the end of the page instead of finishing`);
+
+    document.body.tabIndex = -1; // hand the keyboard back at the top of the page
+    document.body.focus();
+    document.body.removeAttribute('tabindex');
+    scrollTo(0, 0); await settle();
+    say(document.documentElement.dataset.onGround === '', 'the ground kept its name after its section left');
+    say(getComputedStyle(document.querySelector('[data-reveal="open"]')).clipPath.startsWith('inset(12%'), 'the open reveal does not start as a card');
+    document.documentElement.dataset.selfCheck = 'done';
+  });
+</script>
+</body>
+</html>

@@ -629,6 +629,18 @@ function pageHelpers() {
     }
     return out;
   };
+  // After the Tab walk the page jumps back to the top, which can start colour fades (a page whose
+  // ground changes as it scrolls). Contrast measured halfway through a fade is wrong, so let the
+  // scroll land and the fades finish first, for at most 2 seconds.
+  const settleAll = async () => {
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const finite = (a) => {
+      try { return a.effect?.getComputedTiming?.().iterations !== Infinity; } catch { return true; }
+    };
+    const running = document.getAnimations().filter((a) => a.playState === "running" && finite(a));
+    if (running.length) await Promise.race([Promise.all(running.map((a) => a.finished.catch(() => {}))), pause(2000)]);
+    return true;
+  };
   const axeRun = async () => {
     const result = await window.axe.run(document, { resultTypes: ["violations"] });
     return result.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, count: v.nodes.length, nodes: v.nodes.slice(0, 3).map((n) => n.target.join(" ")) }));
@@ -685,7 +697,7 @@ function pageHelpers() {
   window.__uic = {
     links,
     controls: () => controls().map(({ el, ...rest }, i) => ({ ...rest, i })),
-    prepare, startWatch, effects, noise, hasCanvas, kbStart, kbStep, kbUnreached, basic, axeRun, targets, overflow,
+    prepare, startWatch, effects, noise, hasCanvas, kbStart, kbStep, kbUnreached, basic, settleAll, axeRun, targets, overflow,
   };
 }
 
@@ -1056,6 +1068,7 @@ async function checkPage(page, url, ctx) {
   await keyboardWalk(page, pageRecord, add);
   // The walk leaves focus somewhere (often a skip link that shows only while focused).
   await page.evalSafe("document.activeElement && document.activeElement.blur && document.activeElement.blur(), window.scrollTo({ top: 0, left: 0, behavior: 'instant' }), true");
+  await page.evalSafe("__uic.settleAll()");
 
   if (ctx.axeSource) {
     await page.eval(`${ctx.axeSource}\n;true`, 60000);
