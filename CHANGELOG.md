@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.9.1 (2026-12-18)
+
+- Safari scrolls to a control that gets focus a frame or two later than Chrome and Firefox. By then `scenes.js` had already looked, so in a sideways track the late scroll slid the row past its first link, and the link was off screen while it had focus. `scenes.js` now looks once more after that scroll, but only when the page hadn't moved yet and the control was still off screen, so a click on a link that jumps elsewhere is left alone. Found by running the scene test pages in Safari's engine (Playwright's WebKit). The test page now copies Safari's timing, so the Chrome test in CI catches it too.
+
 ## 2.9.0 (2026-12-18)
 
 Scenes, for a client who asks for the feel of award-winning sites. 78 Awwwards winners were opened and measured this month: 69 had video or a canvas, and of the 46 that scroll like a page, 41 clip pictures with `clip-path`, 35 pin a section, 31 change ground on the way down and 29 run a row wider than the screen. A careful page of type alone has their type and lacks all of that.
