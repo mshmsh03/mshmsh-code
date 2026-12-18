@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scenes test page: a 3D piece the scroll moves between its places</title>
 <link rel="icon" href="data:,">
-<script type="importmap">{ "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }</script>
+<script type="importmap">{ "imports": { "three": "/vendor/three/build/three.module.min.js", "/vendor/three/build/three.core.js": "/vendor/three/build/three.core.min.js", "three/addons/": "/vendor/three/examples/jsm/" } }</script>
 <link rel="stylesheet" href="/assets/scenes/scenes.css">
 <style>
   body { margin: 0; background: #14110e; color: #f1e9dc; font: 1.0625rem/1.5 system-ui, sans-serif; }
@@ -81,9 +81,9 @@
       const why = ask.has('nowebgl') ? 'without WebGL' : 'with reduced motion';
       say(canvas.dataset.worldState === 'off', `${why} the world says "${canvas.dataset.worldState}", not "off"`);
       say(!canvas.world, `${why} the world still made a renderer`);
-      const fetched = performance.getEntriesByType('resource').map((e) => e.name).filter((name) => /three\.(module|core)\.js|\.gltf$|\.glb$/.test(name));
+      await pause(1500); // a download is listed once it has finished
+      const fetched = performance.getEntriesByType('resource').map((e) => e.name).filter((name) => /three\.(module|core)(\.min)?\.js|\.gltf$|\.glb$/.test(name));
       say(fetched.length === 0, `${why} the page still downloads ${fetched.map((name) => name.split('/').pop()).join(', ')}, which it won't use`);
-      await pause(1500);
       say(shows(still), `${why} the still of the piece is not shown`);
       return done();
     }
@@ -92,6 +92,9 @@
     const world = canvas.world;
     say(canvas.getAttribute('aria-hidden') === 'true', 'the canvas is not hidden from screen readers');
     say(getComputedStyle(canvas).position === 'fixed' && getComputedStyle(canvas).pointerEvents === 'none', 'the canvas is not a fixed layer that lets clicks through (is scenes.css loaded?)');
+    const loaded = performance.getEntriesByType('resource').map((e) => e.name.split('/').pop());
+    const plain = loaded.filter((name) => /^three\.(module|core)\.js$/.test(name));
+    say(!plain.length && loaded.includes('three.core.min.js') && loaded.includes('three.module.min.js'), `three.js loads as ${loaded.filter((name) => /^three\./.test(name)).join(', ')}: the plain files weigh 2.1 MB, the .min.js ones 0.8 MB`);
     const ratio = canvas.width / canvas.clientWidth;
     say(ratio <= Math.min(devicePixelRatio, 2) + 0.01 && ratio >= Math.min(devicePixelRatio, 2) - 0.01, `the canvas draws ${ratio.toFixed(2)} pixels per CSS pixel on a ${devicePixelRatio}x screen; it should draw ${Math.min(devicePixelRatio, 2)}`);
 

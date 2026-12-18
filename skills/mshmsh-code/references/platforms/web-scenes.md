@@ -370,7 +370,8 @@ When the client has a 3D model of something they make or sell (a scan, a CAD exp
 ```html
 <head>
   <script type="importmap">{ "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js",
+    "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js",
     "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
   } }</script>
   <link rel="stylesheet" href="scenes.css">
@@ -405,7 +406,7 @@ When the client has a 3D model of something they make or sell (a scan, a CAD exp
 - **Only what will be drawn loads.** Under reduced motion, without WebGL, or with no spot on the page, `world.js` stops before it loads three.js or the model, and the stills stay.
 - **The model:** glTF, as a `.glb` or a `.gltf` with its files beside it. Keep it under about 3 MB, with textures 1024 or 2048 px wide. `npx @gltf-transform/cli optimize in.glb out.glb --compress quantize --texture-compress webp --texture-size 2048` shrinks one into a form three.js reads as it is. Its default, `--compress meshopt`, and `draco` need a decoder that `world.js` doesn't load.
 - **Its light** is a room for the piece to reflect, which metal needs or it shows black. The tone mapping keeps the model's own colours. For another mood, change those two lines in `world.js`: `ACESFilmicToneMapping` gives more contrast.
-- **Pin three.js** to one version, the one this was tested with: `@0.187.0`, never `@latest`. To host it on the site, copy `build/three.module.js`, `build/three.core.js` and the four files under `examples/jsm/` that `world.js` imports (`loaders/GLTFLoader.js`, `utils/BufferGeometryUtils.js`, `utils/SkeletonUtils.js`, `environments/RoomEnvironment.js`), keep their folders, and point the import map at them.
+- **Pin three.js** to one version, the one this was tested with: `@0.187.0`, never `@latest`. The map loads its `.min.js` files, 0.8 MB where the plain ones weigh 2.1 MB. Keep its middle line: `three.module.min.js` asks for the plain `three.core.js` by name, and that line hands it the small one. To host three.js on the site, copy `build/three.module.min.js`, `build/three.core.min.js` and the four files under `examples/jsm/` that `world.js` imports (`loaders/GLTFLoader.js`, `utils/BufferGeometryUtils.js`, `utils/SkeletonUtils.js`, `environments/RoomEnvironment.js`), keep their folders, and point all three lines of the map at them.
 - **What it costs:** one WebGL context, at most 2 pixels per CSS pixel, nothing drawn when the scroll stops. `data-world-state` on the canvas says `loading`, `ready` or `off`.
 
 **Check it.** Serve the folder (`npx serve`, or `python3 -m http.server`), because modules don't load from a file. Screenshot each spot at rest and halfway between two, at 390 and 1440 px wide: at rest the piece sits whole in its spot, and on the phone it never covers text. Then once with reduced motion on and once with WebGL off (Chrome's `--disable-webgl`): the stills show and nothing downloads three.js. `scripts/ui-check.mjs` checks the rest. A headless browser may draw it in software, so say that the frame rate on a phone is unchecked.

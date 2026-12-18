@@ -73,12 +73,20 @@ const js = path.join(skill, "assets", "scenes", "world.js");
 check(fs.existsSync(js) && (await run("--check", [js])).code === 0, "world.js is there and parses");
 const css = fs.readFileSync(path.join(skill, "assets", "scenes", "scenes.css"), "utf8");
 check(/canvas\[data-world\]\s*\{[^}]*position:\s*fixed[^}]*pointer-events:\s*none/.test(css), "scenes.css makes canvas[data-world] a fixed layer that lets clicks through");
+// The guide's import map is the one the test page uses, from jsDelivr instead of /vendor/three/.
+const importMap = (text) => {
+  const m = /<script type="importmap">([\s\S]*?)<\/script>/.exec(text);
+  try { return m && JSON.stringify(JSON.parse(m[1].replaceAll("https://cdn.jsdelivr.net/npm/three@0.187.0/", "/vendor/three/"))); } catch { return null; }
+};
+const guideMap = importMap(fs.readFileSync(path.join(skill, "references", "platforms", "web-scenes.md"), "utf8"));
+const pageMap = importMap(fs.readFileSync(path.join(here, "fixtures", "scenes", "world.html"), "utf8"));
+check(guideMap && guideMap === pageMap, `web-scenes.md's import map is the tested one (guide ${guideMap}, test page ${pageMap})`);
 
 // three.js, the version the guidance pins, with the hash of each file.
 const THREE = "0.187.0";
 const files = {
-  "build/three.module.js": "104f56145899722094556490d787aae0617cc2fc3382f31df02d724ea1aee341",
-  "build/three.core.js": "613e370f76638fdef83926642bf256dc9615684922de1ce1f63a8583e5d78578",
+  "build/three.module.min.js": "49bfc58c4097915b4fcf08ed1ee245c0da687f02d35908f38266dbd3d5324ac2",
+  "build/three.core.min.js": "60880f0fd017e6ad08a80c2f0f7015c336ba0a5b6dbdde733b9272ca89eb95e2",
   "examples/jsm/loaders/GLTFLoader.js": "532ac726e120039acbcd6cf54328c57acbf7b438176afaa6951257126d11bff1",
   "examples/jsm/utils/BufferGeometryUtils.js": "7bda2a8ba836b2bcf67cb938d4b9e1bb5d1b1bc616817103ed858c0b58296ce7",
   "examples/jsm/utils/SkeletonUtils.js": "b1632a703206c3d830de9fcbe515696770d04b71a15ee6b50afa6d2c3298c86f",
