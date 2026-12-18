@@ -46,7 +46,7 @@ Restart Claude Code, then type `/mshmsh-code`, or just describe what you want ("
 
 - Git, plus Git Bash on Windows, for `scripts/scan.sh`.
 - Node.js for the guard hook, `scripts/guard-commands.mjs`.
-- Node.js 22 or newer and Chrome or Edge for the screen checker, `scripts/ui-check.mjs`.
+- Node.js 22 or newer and Chrome or Edge for the screen checker, `scripts/ui-check.mjs`, and for the 3D stills, `scripts/world-stills.mjs`.
 - Optional: gitleaks. When it's installed, the scanner uses it for a deeper secret scan of the git history.
 
 ## How it works
@@ -102,8 +102,9 @@ Restart Claude Code, then type `/mshmsh-code`, or just describe what you want ("
 | `skills/mshmsh-code/scripts/scan.sh` | The audit's read-only lead finder |
 | `skills/mshmsh-code/scripts/guard-commands.mjs` | A Claude Code hook that blocks destructive commands and asks before deploys, publishes, infrastructure and database changes, and printing secrets |
 | `skills/mshmsh-code/scripts/ui-check.mjs` | Presses every button of a local web app in headless Chrome or Edge and walks it with the keyboard: dead controls, broken links, focus problems, console errors, layout at 320 px, small targets, basic accessibility |
-| `skills/mshmsh-code/assets/scenes/` | `scenes.js` and `scenes.css`, copied into a project that needs scenes: sections pinned and driven by scroll progress, sideways tracks, stacks, bands, reveals, frames, grounds, fitted type, a field drawn in WebGL, a slot for the client's video. Plain JS and CSS, no library |
-| `skills/mshmsh-code/scripts/tests/` | Tests for the three scripts and the scenes files |
+| `skills/mshmsh-code/assets/scenes/` | `scenes.js` and `scenes.css`, copied into a project that needs scenes: sections pinned and driven by scroll progress, sideways tracks, stacks, bands, reveals, frames, grounds, fitted type, a field drawn in WebGL, a slot for the client's video. Plain JS and CSS, no library. And `world.js`, which turns the client's 3D model as the page scrolls, with three.js from an import map |
+| `skills/mshmsh-code/scripts/world-stills.mjs` | Makes the still pictures for a page with `world.js`: the model resting in each spot, on a clear background |
+| `skills/mshmsh-code/scripts/tests/` | Tests for the scripts and the scenes files |
 | `evals/` | Test cases for the skill itself, in the format `claude plugin eval` reads |
 | `CHANGELOG.md` | What changed in each version |
 | `.github/` | The check that runs on every push, and the job that builds the release zip |
@@ -117,6 +118,7 @@ Restart Claude Code, then type `/mshmsh-code`, or just describe what you want ("
 - **The screen checker:** `node scripts/tests/ui-check.test.mjs` serves two small pages. One has 15 planted problems that must all be found, without its working controls being reported. The other holds correct but tricky patterns (tabs moved with arrow keys, a focus ring drawn on a child, hidden radio buttons styled through their labels, smooth scrolling) and must come out clean. Before release it was also run on two real sites: false alarms found there were fixed, and the one real problem it found (a selected item whose outline hides its focus ring) was confirmed in the CSS.
 
 - **The scenes files:** `node scripts/tests/scenes.test.mjs` builds two small pages with `assets/scenes/` and runs the screen checker on them: no FAIL, no WARN, and Tab reaches the control inside every step, stack panel and track item in order. Each page also checks its own moves and logs an error when one is wrong. A third page holds both in frames 360 px tall and checks that they lay out flat there.
+- **The 3D piece:** `node scripts/tests/world.test.mjs` serves a page with a small model, with three.js fetched once from jsDelivr and checked against its SHA-256, and runs the screen checker on it: on a laptop, an upright phone at 3x, a phone on its side, a piece that spins, a browser without WebGL and one with reduced motion. The page checks itself: the piece rests whole inside each spot, never lies over the text on a phone, stops drawing when the scroll stops, and nothing downloads three.js where it won't draw. It also makes the stills with `scripts/world-stills.mjs` and reads them back.
 
 GitHub runs all four test suites and a SKILL.md check on every push and pull request.
 

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scenes test page: the 3D world on a phone, a short screen, without WebGL and with reduced motion</title>
+<link rel="icon" href="data:,">
+<style>
+  body { margin: 0; padding: 1rem; background: #14110e; color: #f1e9dc; font: 1rem/1.5 system-ui, sans-serif; }
+  h1 { margin: 0; font-size: 1.5rem; }
+  iframe { display: block; max-width: 100%; margin-top: 1rem; border: 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>The world page in frames</h1>
+  <!-- Each frame checks itself (world.html?check) and logs a console error when something is wrong.
+       tabindex="-1" keeps ui-check's Tab walk out of the frames. -->
+  <iframe title="A phone held upright, 3 pixels per CSS pixel" src="world.html?limit=14000&amp;check&amp;dpr=3" width="390" height="844" tabindex="-1"></iframe>
+  <iframe title="A phone on its side" src="world.html?limit=14000&amp;check" width="740" height="360" tabindex="-1"></iframe>
+  <iframe title="A piece that turns on its own" src="world.html?limit=14000&amp;check&amp;spin" width="900" height="600" tabindex="-1"></iframe>
+  <iframe title="Without WebGL" src="world.html?limit=14000&amp;check&amp;nowebgl" width="390" height="600" tabindex="-1"></iframe>
+  <iframe title="With reduced motion" src="world.html?limit=14000&amp;check&amp;still" width="390" height="600" tabindex="-1"></iframe>
+</main>
+</body>
+</html>

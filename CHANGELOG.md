@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.10.0 (2026-12-18)
+
+A 3D model of the client's piece, turned and carried by the scroll. A test build with 2.9.0 (a brass workshop whose engraved jug was scanned) got the laptop right and the phone wrong: the jug held one place on the screen while the page scrolled under it, so headings ran across it and the build's own fade cut it in half. Under reduced motion and without WebGL it still downloaded the 634 KB of three.js it then didn't use, and without WebGL three.js logged an error, which ui-check counts as a FAIL.
+
+- New `assets/scenes/world.js`: draws one glTF model on a canvas behind the page and carries it between spots the page lays out with its own CSS (`[data-view]`, each with `turn`, `tilt`, `zoom` and `at`). On a wide screen it glides from spot to spot; on an upright one it stays inside the spots as they scroll, so it never lies over the text (`--world-glide`). It draws only while something moves, at most 2 pixels per CSS pixel, and loads three.js and the model only when it will draw them.
+- New `scripts/world-stills.mjs`: makes each spot's still from the model itself, on a clear background, at twice the spot's size. The stills are the first paint and what shows with reduced motion or without WebGL.
+- `web-scenes.md` §12: the markup, the spots, how the piece moves, the stills, the model's size and how to shrink it with gltf-transform into a form three.js reads without a decoder, three.js pinned in an import map with no build step, and how to check it. §2 and §11 point to it.
+- `scenes.css`: the canvas as a fixed layer behind the page, and `--world-glide`.
+- New test `scripts/tests/world.test.mjs`, also in CI: a page with a small jug checks itself on a laptop, an upright phone at 3x, a phone on its side, with the piece spinning, without WebGL and with reduced motion, and the stills are read back. Each check was seen to fail with `world.js` broken the matching way: 12 faults tried, 12 caught.
+
 ## 2.9.0 (2026-12-18)
 
 Scenes, for a client who asks for the feel of award-winning sites. 78 Awwwards winners were opened and measured this month: 69 had video or a canvas, and of the 46 that scroll like a page, 41 clip pictures with `clip-path`, 35 pin a section, 31 change ground on the way down and 29 run a row wider than the screen. A careful page of type alone has their type and lacks all of that.
