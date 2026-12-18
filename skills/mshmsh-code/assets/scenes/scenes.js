@@ -107,7 +107,9 @@
   }
 
   /* A control inside a step or a sideways track must be on screen when it gets focus. The browser
-     scrolls to it first, so this looks one frame later and works from where the scene then is. */
+     scrolls to it first, so this looks one frame later and works from where the scene then is.
+     Safari scrolls there a frame or two later than Chrome and Firefox: when the page hasn't moved yet
+     and the control is still off screen, this looks once more after the next scroll. */
   for (const s of scenes) {
     if (!s.steps.length && !s.track) continue;
     s.el.addEventListener('focusin', (event) => {
@@ -124,7 +126,20 @@
         }
         return;
       }
+      const from = scrollY;
       requestAnimationFrame(() => {
+        const away = target.getBoundingClientRect();
+        const early = scrollY === from && (away.bottom < 0 || away.top > innerHeight);
+        look();
+        if (!early) return;
+        const late = () => {
+          removeEventListener('scroll', late);
+          requestAnimationFrame(() => { if (document.activeElement === target) look(); });
+        };
+        addEventListener('scroll', late, { passive: true });
+        setTimeout(() => removeEventListener('scroll', late), 300);
+      });
+      function look() {
         const box = s.el.getBoundingClientRect();
         const top = box.top + scrollY, room = box.height - innerHeight;
         if (room <= 0) return;
@@ -138,7 +153,7 @@
           const lead = along - p * s.slide; // where the control will sit once the row has caught up
           if (lead < 0 || lead + item.width > width) scrollTo(0, top + clamp((along - width * 0.2) / s.slide) * room);
         }
-      });
+      }
     });
   }
 

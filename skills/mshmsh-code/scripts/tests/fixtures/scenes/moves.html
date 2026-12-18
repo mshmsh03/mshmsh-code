@@ -102,6 +102,15 @@
       link.focus(); await settle();
       say(shown(link), `"${link.textContent}" is off screen or covered when it has focus`);
     }
+    // Safari scrolls to a focused control a frame or two after the focus, when scenes.js has already
+    // looked. Do the same here: focus without the browser's scroll, then scroll to the control late.
+    const first = track.querySelector('a');
+    scrollTo(0, 0); await settle();
+    first.focus({ preventScroll: true });
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    scrollTo(0, top(first) - tall / 2 + first.offsetHeight / 2);
+    await settle(); await settle();
+    say(shown(first), `"${first.textContent}" is off screen when the browser scrolls to it late, as Safari does`);
 
     const panels = [...document.querySelector('[data-stack]').children];
     say(panels.every((panel) => getComputedStyle(panel).position === 'sticky' && panel.style.getPropertyValue('--stick') !== ''), 'the stack panels do not stick');
