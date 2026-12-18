@@ -16,11 +16,29 @@
   <h1>The world page in frames</h1>
   <!-- Each frame checks itself (world.html?check) and logs a console error when something is wrong.
        tabindex="-1" keeps ui-check's Tab walk out of the frames. -->
-  <iframe title="A phone held upright, 3 pixels per CSS pixel" src="world.html?limit=14000&amp;check&amp;dpr=3" width="390" height="844" tabindex="-1"></iframe>
-  <iframe title="A phone on its side" src="world.html?limit=14000&amp;check" width="740" height="360" tabindex="-1"></iframe>
-  <iframe title="A piece that turns on its own" src="world.html?limit=14000&amp;check&amp;spin" width="900" height="600" tabindex="-1"></iframe>
-  <iframe title="Without WebGL" src="world.html?limit=14000&amp;check&amp;nowebgl" width="390" height="600" tabindex="-1"></iframe>
-  <iframe title="With reduced motion" src="world.html?limit=14000&amp;check&amp;still" width="390" height="600" tabindex="-1"></iframe>
+  <iframe title="Without WebGL" data-src="world.html?limit=14000&amp;check&amp;nowebgl" width="390" height="600" tabindex="-1"></iframe>
+  <iframe title="With reduced motion" data-src="world.html?limit=14000&amp;check&amp;still" width="390" height="600" tabindex="-1"></iframe>
+  <iframe title="A phone on its side" data-src="world.html?limit=14000&amp;check" width="740" height="360" tabindex="-1"></iframe>
+  <iframe title="A phone held upright, 3 pixels per CSS pixel" data-src="world.html?limit=14000&amp;check&amp;dpr=3" width="390" height="844" tabindex="-1"></iframe>
 </main>
+<script>
+  // One frame at a time: on a computer without a graphics card (CI) several pages drawing WebGL at
+  // once ran past their limit. Each frame starts when the one before has finished its check. The
+  // test counts console errors for 40 s, so a page that hasn't finished by 36 s says so in time.
+  let all = false;
+  setTimeout(() => { if (!all) console.error("world self-check: the frames didn't all finish within 36 s"); }, 36000);
+  (async () => {
+    for (const frame of document.querySelectorAll('iframe[data-src]')) {
+      const start = Date.now();
+      await new Promise((done) => {
+        const look = () => (frame.contentDocument?.documentElement.dataset.selfCheck === 'done' || Date.now() - start > 20000 ? done() : setTimeout(look, 100));
+        frame.addEventListener('load', look, { once: true });
+        frame.src = frame.dataset.src;
+      });
+    }
+    all = true;
+    document.documentElement.dataset.selfCheck = 'done';
+  })();
+</script>
 </body>
 </html>

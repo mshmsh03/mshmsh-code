@@ -28,7 +28,7 @@
 </style>
 <script>
   // Test switches, read before world.js starts: ?nowebgl takes WebGL away, ?still asks for reduced
-  // motion, ?dpr=3 says the screen draws 3 pixels per CSS pixel, ?spin turns the piece on its own.
+  // motion, ?dpr=3 says the screen draws 3 pixels per CSS pixel.
   const ask = new URLSearchParams(location.search);
   if (ask.has('nowebgl')) {
     const get = HTMLCanvasElement.prototype.getContext;
@@ -60,7 +60,6 @@
   </section>
 </main>
 <script>
-  if (ask.has('spin')) document.querySelector('canvas[data-world]').dataset.spin = '30';
   // With ?check the page checks itself and logs a console error when the world is wrong, which
   // ui-check counts as a FAIL. world.test.mjs opens it on a laptop, and worlds.html opens it in frames.
   if (ask.has('check')) addEventListener('load', async () => {
@@ -97,11 +96,10 @@
     say(ratio <= Math.min(devicePixelRatio, 2) + 0.01 && ratio >= Math.min(devicePixelRatio, 2) - 0.01, `the canvas draws ${ratio.toFixed(2)} pixels per CSS pixel on a ${devicePixelRatio}x screen; it should draw ${Math.min(devicePixelRatio, 2)}`);
 
     // Wait until the view has caught up with the scroll, at most 4 s.
-    const spinning = ask.has('spin'); // then it never stops drawing, on purpose
     const settle = async () => {
       await pause(150);
-      for (let i = 0; i < (spinning ? 24 : 80) && (spinning || world.drawing); i++) await pause(50);
-      if (!spinning) say(!world.drawing, 'the world is still drawing 4 s after the scroll stopped');
+      for (let i = 0; i < 80 && world.drawing; i++) await pause(50);
+      say(!world.drawing, 'the world is still drawing 4 s after the scroll stopped');
       await pause(100);
     };
     // Where the piece is drawn, in CSS pixels: ask for a frame, then read the canvas in a frame queued
@@ -148,17 +146,16 @@
     // 2. Halfway to the second spot the piece is between the two views; at the second spot it is
     //    that spot's view, a close-up of the band, centred on the spot.
     scrollTo(0, (rest(0) + rest(1)) / 2); await settle();
-    const turning = spinning; // then the turn moves on its own
     // On an upright screen the text sits above and below the spots, so the piece must not glide
     // across it: it stays inside the spots, which scroll with the page.
     if (innerHeight > innerWidth) {
       const between = await drawn();
       say(Boolean(between) && between.stray < 0.005, `halfway between two spots on an upright screen ${between ? `${(between.stray * 100).toFixed(1)}% of the piece is drawn outside the spots, over the text` : 'nothing is drawn'}`);
     }
-    if (!turning) say(world.view.turn > 20 && world.view.turn < 100, `halfway to the second spot the turn is ${world.view.turn.toFixed(1)}, not between 0 and 120`);
+    say(world.view.turn > 20 && world.view.turn < 100, `halfway to the second spot the turn is ${world.view.turn.toFixed(1)}, not between 0 and 120`);
     scrollTo(0, rest(1)); await settle();
     const v = world.view;
-    say((turning || near(v.turn, 120, 1)) && near(v.tilt, 25, 1) && near(v.zoom, 2.4, 0.01) && near(v.at, 0.62, 0.01), `at the second spot the view is ${JSON.stringify(v)}`);
+    say(near(v.turn, 120, 1) && near(v.tilt, 25, 1) && near(v.zoom, 2.4, 0.01) && near(v.at, 0.62, 0.01), `at the second spot the view is ${JSON.stringify(v)}`);
     const r1 = spots[1].getBoundingClientRect(), box1 = await drawn();
     say(Boolean(box1) && box1.at(r1.left + r1.width / 2, r1.top + r1.height / 2), 'at the second spot nothing is drawn at the middle of the spot');
     // At zoom 1 the jug is narrower than its spot; at 2.4 it spans the spot from side to side.
@@ -169,16 +166,10 @@
     scrollTo(0, document.documentElement.scrollHeight); await settle();
     await restsIn(spots[2], 'at the end of the page');
 
-    // 4. Once it has arrived nothing more is drawn, unless the piece turns on its own.
+    // 4. Once it has arrived nothing more is drawn.
     const frames = world.frames;
     await pause(1000);
-    if (ask.has('spin')) {
-      const turn = world.view.turn;
-      await pause(500);
-      say(world.frames > frames + 5 && world.view.turn > turn + 3, 'the piece does not turn on its own with data-spin');
-    } else {
-      say(world.frames === frames && !world.drawing, `the world keeps drawing after it has arrived (${world.frames - frames} frames in 1 s)`);
-    }
+    say(world.frames === frames && !world.drawing, `the world keeps drawing after it has arrived (${world.frames - frames} frames in 1 s)`);
     done();
   });
 </script>

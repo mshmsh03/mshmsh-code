@@ -9,8 +9,7 @@
 //   at    the height on the piece, 0 its foot and 1 its top, that sits at the spot's middle (.5)
 // When a spot's middle reaches the middle of the screen the piece rests in it, seen that way, and
 // between two spots it glides from one to the next. A spot that can't reach the middle, near the
-// top or the end of the page, holds the piece there. data-spin="20" on the canvas also turns the
-// piece 20 degrees a second.
+// top or the end of the page, holds the piece there.
 //
 // Gliding suits a wide screen, where the spots sit beside the text. On an upright one the text sits
 // above and below them, so there the piece stays inside the spots as they scroll by, and only its
@@ -94,7 +93,6 @@ async function start(canvas) {
   pmrem.dispose();
   const distance = radius * 5; // the camera's distance: sets the perspective; zoom is done by the lens
   const camera = new THREE.PerspectiveCamera(FOV, 1, radius, distance + radius * 3);
-  const spin = parseFloat(canvas.dataset.spin) || 0;
   const views = new Map(spots.map((spot) => [spot, readView(spot.dataset.view)]));
   const fits = new Map(); // spot → { w, h, k }: CSS pixels per model unit that fit the piece in it
 
@@ -108,19 +106,16 @@ async function start(canvas) {
   // How many CSS pixels per model unit fit the piece's outline in a w × h box round its target.
   function fit(w, h, view) {
     let k = Infinity;
-    const turns = spin ? Array.from({ length: 12 }, (_, i) => i * 30) : [view.turn];
-    for (const turn of turns) {
-      const back = direction(turn, view.tilt);
-      const right = new THREE.Vector3(0, 1, 0).cross(back).normalize();
-      const up = back.clone().cross(right);
-      const aim = target(view.at);
-      for (const p of points) {
-        const q = p.clone().sub(aim);
-        const depth = distance - q.dot(back);
-        const x = Math.abs((q.dot(right) * distance) / depth), y = Math.abs((q.dot(up) * distance) / depth);
-        if (x > 1e-9) k = Math.min(k, w / 2 / x);
-        if (y > 1e-9) k = Math.min(k, h / 2 / y);
-      }
+    const back = direction(view.turn, view.tilt);
+    const right = new THREE.Vector3(0, 1, 0).cross(back).normalize();
+    const up = back.clone().cross(right);
+    const aim = target(view.at);
+    for (const p of points) {
+      const q = p.clone().sub(aim);
+      const depth = distance - q.dot(back);
+      const x = Math.abs((q.dot(right) * distance) / depth), y = Math.abs((q.dot(up) * distance) / depth);
+      if (x > 1e-9) k = Math.min(k, w / 2 / x);
+      if (y > 1e-9) k = Math.min(k, h / 2 / y);
     }
     return (Number.isFinite(k) ? k : 1) * FILL;
   }
@@ -170,7 +165,7 @@ async function start(canvas) {
     };
   }
 
-  let pending = 0, last = 0, eased = null, spun = 0, frames = 0, ready = false, current = null;
+  let pending = 0, last = 0, eased = null, frames = 0, ready = false, current = null;
   let sizeW = 0, sizeH = 0, sizeR = 0, glide = true;
   // Draw the piece seen as `view` with its target at the middle of `box`, k CSS pixels per model
   // unit; clipped to the box when it stays in its spot.
@@ -204,22 +199,20 @@ async function start(canvas) {
     const y = scrollY;
     eased = eased === null ? y : eased + (y - eased) * (1 - Math.exp(-dt / CATCH_UP));
     if (Math.abs(y - eased) < 0.5) eased = y;
-    spun += spin * dt;
     const v = viewAt(eased, y);
     renderer.setScissorTest(false);
     renderer.clear();
     if (v && W && H) {
-      const view = { ...v, turn: v.turn + spun };
-      if (glide) draw(view, v, W, H, false);
+      if (glide) draw(v, v, W, H, false);
       else {
         // in every spot on screen, at its place on the eased scroll
         for (const el of spots) {
           const r = el.getBoundingClientRect(), top = r.top + (y - eased);
           if (!r.width || !r.height || top > H || top + r.height < 0) continue;
-          draw(view, { left: r.left, top, width: r.width, height: r.height, k: fitted(el, r.width, r.height) * v.zoom }, W, H, true);
+          draw(v, { left: r.left, top, width: r.width, height: r.height, k: fitted(el, r.width, r.height) * v.zoom }, W, H, true);
         }
       }
-      current = { turn: view.turn, tilt: v.tilt, zoom: v.zoom, at: v.at, glide, left: v.left, top: v.top, width: v.width, height: v.height };
+      current = { turn: v.turn, tilt: v.tilt, zoom: v.zoom, at: v.at, glide, left: v.left, top: v.top, width: v.width, height: v.height };
     }
     frames++;
     if (!ready) {
@@ -229,7 +222,7 @@ async function start(canvas) {
       canvas.style.opacity = '1';
       for (const still of stills) Object.assign(still.style, { transition: 'opacity .6s .6s', opacity: '0' });
     }
-    if (eased !== y || spin) wake();
+    if (eased !== y) wake();
     else last = 0;
   }
 

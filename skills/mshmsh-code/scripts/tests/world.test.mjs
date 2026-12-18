@@ -1,6 +1,6 @@
 // Tests for assets/scenes/world.js: a test page with a small glTF jug must pass ui-check with no
-// FAIL and no WARN on a laptop, and again in frames as a phone, a phone on its side, a piece that
-// turns on its own, a browser without WebGL and one asking for reduced motion. The page checks
+// FAIL and no WARN on a laptop, and again in frames as a phone, a phone on its side, a browser
+// without WebGL and one asking for reduced motion. The page checks
 // itself (world.html?check) and logs an error when the piece is in the wrong place or keeps drawing.
 // It loads three.js 0.187.0, fetched once from jsDelivr into a cache and checked against its SHA-256.
 // Needs Chrome or Edge and, the first time, the internet. Without them it says so and passes, unless
@@ -130,7 +130,7 @@ const base = `http://127.0.0.1:${server.address().port}/scripts/tests/fixtures/s
 // Each page, the wait its own checks need, and the Tab stops that must come in this order.
 const pages = [
   { file: "world.html?check", wait: 12000, stops: ["Skip to content", "Order a jug"] },
-  { file: "worlds.html", wait: 15000, stops: [] },
+  { file: "worlds.html", wait: 40000, stops: [] }, // its frames run one after another; it reports at 36 s
 ];
 
 try {

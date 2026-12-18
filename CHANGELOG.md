@@ -8,7 +8,7 @@ A 3D model of the client's piece, turned and carried by the scroll. A test build
 - New `scripts/world-stills.mjs`: makes each spot's still from the model itself, on a clear background, at twice the spot's size. The stills are the first paint and what shows with reduced motion or without WebGL.
 - `web-scenes.md` §12: the markup, the spots, how the piece moves, the stills, the model's size and how to shrink it with gltf-transform into a form three.js reads without a decoder, three.js pinned in an import map with no build step, and how to check it. §2 and §11 point to it.
 - `scenes.css`: the canvas as a fixed layer behind the page, and `--world-glide`.
-- New test `scripts/tests/world.test.mjs`, also in CI: a page with a small jug checks itself on a laptop, an upright phone at 3x, a phone on its side, with the piece spinning, without WebGL and with reduced motion, and the stills are read back. Each check was seen to fail with `world.js` broken the matching way: 12 faults tried, 12 caught.
+- New test `scripts/tests/world.test.mjs`, also in CI: a page with a small jug checks itself on a laptop, an upright phone at 3x, a phone on its side, without WebGL and with reduced motion, and the stills are read back. Each check was seen to fail with `world.js` broken the matching way: 12 faults tried, 12 caught.
 
 ## 2.9.0 (2026-12-18)
 
