@@ -12,6 +12,9 @@
   const flat = matchMedia('(prefers-reduced-motion: reduce), (max-height: 28rem)');
   const clamp = (v) => Math.min(1, Math.max(0, v));
   root.classList.add('scenes'); // scenes.css pins nothing and hides nothing until this line has run
+  /* Nothing transitions while the script takes over a page already drawn without it, or a section
+     fades from its still look into its scene. Transitions come back two frames later. */
+  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('scenes-settled')));
 
   /* 1. Scroll progress.
      [data-scene] gets --p from 0 to 1 while its .stage is pinned.
@@ -39,9 +42,12 @@
       const name = zone ? zone.dataset.ground : '';
       if (root.dataset.onGround !== name) root.dataset.onGround = name;
     }
+    const further = Math.max(0, root.scrollHeight - root.clientHeight - scrollY); // how far the page can still scroll
     for (const s of scenes) {
       const box = s.el.getBoundingClientRect();
-      const span = s.kind === 'arrive' ? vh : s.kind === 'cross' ? vh + box.height : box.height - vh;
+      /* An arriving scene too near the end of the page to rise to the top finishes when the page does. */
+      const span = s.kind === 'arrive' ? Math.min(vh, Math.max(1, vh - (box.top - further)))
+        : s.kind === 'cross' ? vh + box.height : box.height - vh;
       const p = flat.matches ? s.rest
         : span > 0 ? clamp((s.kind === 'arrive' || s.kind === 'cross' ? vh - box.top : -box.top) / span)
         : Number(box.top <= 0);
@@ -71,6 +77,17 @@
     };
     new ResizeObserver(size).observe(s.track); // also runs once now, and again when pictures or fonts arrive
     addEventListener('resize', size);
+    /* The browser's lazy loading can't see pictures moved off to the side of the stage, so each one
+       would start loading only once it had slid on screen. Fetch them once the scene is a screen away. */
+    const lazy = [...s.track.querySelectorAll('img[loading="lazy"]')];
+    if (lazy.length) {
+      const near = new IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        near.disconnect();
+        for (const img of lazy) img.loading = 'eager';
+      }, { rootMargin: '100% 0px' });
+      near.observe(s.el);
+    }
   }
   flat.addEventListener('change', () => { for (const s of scenes) s.on = -1; queue(); });
 
@@ -100,8 +117,11 @@
       if (i < 0 && !inTrack) return;
       if (flat.matches) {
         // The track is a row you swipe. The browser leaves a control that is partly in view where it
-        // is, cut by the edge, so bring it in whole.
-        if (inTrack) requestAnimationFrame(() => target.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+        // is, cut by the edge, so bring in the whole item it is in.
+        if (inTrack) {
+          const item = [...s.track.children].find((child) => child.contains(target)) ?? target;
+          requestAnimationFrame(() => item.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+        }
         return;
       }
       requestAnimationFrame(() => {
@@ -158,8 +178,13 @@
       if (room <= 0 || (!again && Math.abs(room - fitted) < 1)) return;
       fitted = room;
       el.style.fontSize = '';
-      const size = parseFloat(getComputedStyle(el).fontSize);
-      if (words.offsetWidth > 0) el.style.fontSize = `${(size * room / words.offsetWidth * 0.995).toFixed(2)}px`;
+      let size = parseFloat(getComputedStyle(el).fontSize);
+      // A font with an optical-size axis changes its letters' widths with the size, so one step
+      // misses. Measure again until it fits.
+      for (let step = 0; step < 3 && words.offsetWidth > 0; step++) {
+        size *= (room * 0.995) / words.offsetWidth;
+        el.style.fontSize = `${size.toFixed(2)}px`;
+      }
     };
     new ResizeObserver(() => fit(false)).observe(el);
     document.fonts?.ready.then(() => fit(true));
@@ -248,6 +273,8 @@
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.uniform2f(u('uRes'), canvas.width, canvas.height);
     }
+    aim();
+    now.origin = goal.origin.slice(); // start where the first screen asks, then fade in
     let frame = 0, last = 0, time = 40, lost = false;
     function draw(stamp) {
       frame = 0;

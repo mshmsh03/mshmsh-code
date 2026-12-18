@@ -66,6 +66,7 @@ Load `scenes.css` before the page's own stylesheet and `<script src="scenes.js" 
 
 - `scenes.js` adds the class `scenes` to `<html>` when it runs. `scenes.css` pins and hides nothing without that class, so the page reads in full if the script fails or is blocked.
 - It writes each scene's progress into the CSS variable `--p`, splits `data-fill` text into words, turns steps on one at a time, measures tracks, stacks and fitted type, names the ground, draws the field, and plays or pauses the video.
+- Nothing transitions in the two frames while it takes over the page, so a section never fades from its still look into its scene.
 - When a control gets keyboard focus inside a step, a track or a covered stack panel, it scrolls the page so the control is on screen and uncovered.
 - Under `prefers-reduced-motion: reduce` it pins nothing, shows every step, turns a track into a row you swipe, clips and moves nothing, draws one still frame of the field and leaves the video paused.
 - On a screen under 28rem tall (a phone on its side, a laptop zoomed to 200%) a pinned stage would cut off its own content, so the page is laid out the same flat way. The field and the video still move there.
@@ -81,7 +82,7 @@ Load `scenes.css` before the page's own stylesheet and `<script src="scenes.js" 
 ```
 
 - **`data-scene`:** the section is (1 + `--len`) screens tall and its `.stage` stays pinned for `--len` screens. `--p` runs from 0 to 1 over that distance.
-- **`data-scene="arrive"`:** nothing is pinned. `--p` runs from 0 to 1 while the section rises from the bottom edge of the screen to the top.
+- **`data-scene="arrive"`:** nothing is pinned. `--p` runs from 0 to 1 while the section rises from the bottom edge of the screen to the top. A section too near the end of the page to rise that far reaches 1 when the page ends.
 - **`data-scene="cross"`:** nothing is pinned. `--p` runs from 0 to 1 over the whole pass, from the moment the element enters at the bottom to the moment it leaves at the top. Use it on a band, a frame or anything that should keep moving for as long as it is on screen.
 - **`--p` is inherited,** so anything inside a scene can use it, and a scene inside a scene gets its own.
 - **`data-rest`:** the progress at which the scene is a finished picture. Reduced motion and a missing script show that picture. The default is 1 (0.5 for a crossing scene); an opening scene that fades as it leaves needs `data-rest="0"`.
@@ -89,7 +90,14 @@ Load `scenes.css` before the page's own stylesheet and `<script src="scenes.js" 
 - **Lengths:** half a screen to one screen for an opening scene, one to three for the others.
 - **Keep the headline on screen for as long as its section is.** Move it or scale it, and fade only the smaller things. A headline faded to nothing leaves an empty screen, and `scripts/ui-check.mjs` then reports that the page has no h1.
 - **A fixed bar sits over everything that scrolls under it.** Keep only a solid button fixed, or give the bar its own ground. A see-through bar with a name in it lands on top of the big type.
-- **One of each button on a screen.** A button that follows the page is `position: sticky; bottom: 1rem`, placed last inside a wrapper around every section except the closing one. It then leaves with that wrapper, before the closing section's own copy of the button arrives.
+- **One of each button on a screen, and Tab reaches it where it is first seen.** A button that follows the page is `position: fixed`, placed in the HTML right after the opening's words. Give the closing section no second copy. If the client wants one there, hide the fixed one while the closing section is on screen at all. `visibility: hidden` also takes it out of the Tab order:
+
+  ```js
+  const follow = document.querySelector('.follow'), closing = document.querySelector('.closing');
+  new IntersectionObserver(([entry]) => { follow.style.visibility = entry.isIntersecting ? 'hidden' : ''; }).observe(closing);
+  ```
+
+  A ground's name (§5) changes too late for this: on a tall screen the closing section is in view well before it holds the middle.
 - **`position: sticky` stops working** inside any ancestor with `overflow: hidden`, `auto` or `scroll`. Use `overflow: clip` on ancestors.
 - **Never take over the scroll:** no wheel handlers, no snapping, no forced scroll position. The visitor scrolls; the scene follows.
 - **Content stays real text, in reading order.** Don't remove content with `display: none` as the scene moves.
@@ -164,6 +172,7 @@ Move a masked line by 150%, not 100%: tall letters reach past their line box and
 
 - `scenes.js` measures how far the row must slide for its last item to reach the end, in left-to-right and right-to-left pages.
 - Give each item a set width, and put the side padding on the track, not the stage.
+- Pictures in the track can keep `loading="lazy"`. `scenes.js` fetches them once the scene is a screen away, before they slide in.
 - A grid around the track needs `minmax(0, 1fr)`. With a plain `1fr` the row pushes the whole page wider.
 - `--len` is about the row's width in screens. A row three screens wide takes `--len: 2` to `3`.
 - Without the script, and under reduced motion, it is a row you swipe.
@@ -255,7 +264,7 @@ body { background: var(--ground); color: var(--text); transition: background-col
 <p class="wordmark" data-fit aria-hidden="true">Kani Carpets</p>
 ```
 
-- `scenes.js` sets the size. The size in the page's CSS is what shows without the script, so still write it with `clamp()`.
+- `scenes.js` sets the size, measuring up to three times, so a font with an optical-size axis fits too. The size in the page's CSS is what shows without the script, so still write it with `clamp()`.
 - For a name or up to about four words. One on a page, usually the last thing on it.
 - When it repeats a name the page has already said, hide it from screen readers as above.
 - Give it `line-height: .8` to `.9` and room below for the tails of g, j and p.

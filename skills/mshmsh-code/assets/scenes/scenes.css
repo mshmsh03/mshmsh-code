@@ -2,6 +2,10 @@
    stylesheet, then write the page's choreography from var(--p). Nothing here pins or hides
    anything until scenes.js has added .scenes to <html>, so the page reads in full without it. */
 
+/* While scenes.js takes over a page already drawn without it, nothing transitions, or a section
+   would fade from its still look into its scene. scenes.js adds .scenes-settled two frames later. */
+.scenes:not(.scenes-settled) :is(*, *::before, *::after) { transition: none !important; }
+
 /* --p is a scene's progress, 0 to 1. Without the script it holds the scene's finished still. */
 [data-scene] { --p: 1; }
 [data-scene][data-rest="0"] { --p: 0; }

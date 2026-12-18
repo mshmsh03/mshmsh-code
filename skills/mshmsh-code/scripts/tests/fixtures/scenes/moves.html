@@ -32,7 +32,7 @@
   .oven { padding: 30vh 2rem; }
   .oven figure { max-width: 30rem; aspect-ratio: 4 / 5; }
   .closing { padding: 4rem 2rem 2rem; }
-  .closing .word { font-size: 4rem; font-weight: 700; line-height: 1; }
+  .closing .word { font-size: 4rem; font-weight: 700; line-height: 1; letter-spacing: 2px; } /* px, not em: the width then grows slower than the size, as with an optical-size font */
 </style>
 <script src="/assets/scenes/scenes.js" defer></script>
 </head>
@@ -53,10 +53,10 @@
   <section class="loaves" id="loaves" data-scene style="--len: 1.5">
     <div class="stage">
       <ul data-track>
-        <li class="loaf"><img alt="" width="400" height="500" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 5'%3E%3Crect width='4' height='5' fill='%23e9b44c'/%3E%3C/svg%3E"><h3>Loaf one</h3><a href="#loaves">Order loaf one</a></li>
-        <li class="loaf"><img alt="" width="400" height="500" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 5'%3E%3Crect width='4' height='5' fill='%237a1f1f'/%3E%3C/svg%3E"><h3>Loaf two</h3><a href="#loaves">Order loaf two</a></li>
-        <li class="loaf"><img alt="" width="400" height="500" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 5'%3E%3Crect width='4' height='5' fill='%23e9b44c'/%3E%3C/svg%3E"><h3>Loaf three</h3><a href="#loaves">Order loaf three</a></li>
-        <li class="loaf"><img alt="" width="400" height="500" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 5'%3E%3Crect width='4' height='5' fill='%237a1f1f'/%3E%3C/svg%3E"><h3>Loaf four</h3><a href="#loaves">Order loaf four</a></li>
+        <li class="loaf"><img loading="lazy" alt="" width="400" height="500" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 5'%3E%3Crect width='4' height='5' fill='%23e9b44c'/%3E%3C/svg%3E"><h3>Loaf one</h3><a href="#loaves">Order loaf one</a></li>
+        <li class="loaf"><img loading="lazy" alt="" width="400" height="500" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 5'%3E%3Crect width='4' height='5' fill='%237a1f1f'/%3E%3C/svg%3E"><h3>Loaf two</h3><a href="#loaves">Order loaf two</a></li>
+        <li class="loaf"><img loading="lazy" alt="" width="400" height="500" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 5'%3E%3Crect width='4' height='5' fill='%23e9b44c'/%3E%3C/svg%3E"><h3>Loaf three</h3><a href="#loaves">Order loaf three</a></li>
+        <li class="loaf"><img loading="lazy" alt="" width="400" height="500" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 5'%3E%3Crect width='4' height='5' fill='%237a1f1f'/%3E%3C/svg%3E"><h3>Loaf four</h3><a href="#loaves">Order loaf four</a></li>
       </ul>
     </div>
   </section>
@@ -64,7 +64,7 @@
     <figure data-scene="cross" data-frame data-reveal="wipe"><img alt="" width="400" height="500" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 5'%3E%3Crect width='4' height='5' fill='%237a1f1f'/%3E%3C/svg%3E"></figure>
     <div data-scene="cross"><p data-lift>Baked at four in the morning</p></div>
   </section>
-  <section class="closing"><p class="word" data-fit>Open every morning</p></section>
+  <section class="closing" data-scene="arrive"><p class="word" data-fit>Open every morning</p></section>
 </main>
 <script>
   // The page checks itself: ui-check reports a console error as a FAIL, which fails scenes.test.mjs.
@@ -90,6 +90,8 @@
     say(line.left < 0 && line.right >= wide, 'the band did not slide, or left a gap');
 
     const track = document.querySelector('[data-track]'), scene = track.closest('[data-scene]');
+    scrollTo(0, top(scene) - tall * 0.9); await settle();
+    say([...track.querySelectorAll('img')].every((img) => img.loading === 'eager'), 'pictures in the track still wait to load until they slide on screen');
     say(Math.abs(parseFloat(track.style.getPropertyValue('--slide')) + track.scrollWidth - track.parentElement.clientWidth) < 2, '--slide is not the extra width of the track');
     scrollTo(0, top(scene)); await settle();
     say(Math.abs(track.firstElementChild.getBoundingClientRect().left - 32) < 2, 'the track does not start at its first item');
@@ -123,7 +125,11 @@
 
     const word = document.querySelector('[data-fit]');
     scrollTo(0, top(word)); await settle();
-    say(Math.abs(word.firstElementChild.offsetWidth / word.clientWidth - 1) < 0.03, 'the fitted line does not run the width of its box');
+    say(Math.abs(word.firstElementChild.offsetWidth / word.clientWidth - 1) < 0.012, `the fitted line does not run the width of its box (${(word.firstElementChild.offsetWidth / word.clientWidth * 100).toFixed(1)}%)`);
+    scrollTo(0, document.documentElement.scrollHeight); await settle();
+    const closing = word.closest('[data-scene]');
+    say(closing.getBoundingClientRect().top > 0, 'the test needs a closing scene that cannot rise to the top');
+    say(parseFloat(closing.style.getPropertyValue('--p')) > 0.99, `the closing scene stops at ${closing.style.getPropertyValue('--p')} at the end of the page instead of finishing`);
 
     document.body.tabIndex = -1; // hand the keyboard back at the top of the page
     document.body.focus();

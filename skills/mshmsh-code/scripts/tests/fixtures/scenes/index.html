@@ -21,6 +21,11 @@
   .closing h2 { transform-origin: left center; transform: scale(calc(.8 + .2 * var(--p))); }
   @media (prefers-reduced-motion: reduce) { .scenes [data-step] { transition: none; } }
 </style>
+<script>
+  // Every transition that starts while scenes.js takes over the page. The self-check below wants none.
+  window.takeoverTransitions = [];
+  addEventListener('transitionrun', (event) => { if (!document.documentElement.classList.contains('scenes-settled')) takeoverTransitions.push(event.propertyName); }, true);
+</script>
 <script src="/assets/scenes/scenes.js" defer></script>
 </head>
 <body>
@@ -49,9 +54,12 @@
 </main>
 <script>
   // The page checks itself: ui-check reports a console error as a FAIL, which fails scenes.test.mjs.
-  addEventListener('load', () => {
+  addEventListener('load', async () => {
     const say = (ok, what) => { if (!ok) console.error('scenes self-check: ' + what); };
     if (matchMedia('(max-height: 28rem)').matches) return; // short.html checks the flat page from outside
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done))));
+    say(document.documentElement.classList.contains('scenes-settled'), 'scenes.js never let transitions back on');
+    say(takeoverTransitions.length === 0, `transitions ran while scenes.js took over the page: ${takeoverTransitions.join(', ')}`);
     say(document.documentElement.classList.contains('scenes'), 'scenes.js did not add .scenes');
     say(document.querySelectorAll('[data-fill] span').length === 7, '[data-fill] was not split into its 7 words');
     say(document.querySelector('[data-fill]').style.getPropertyValue('--n') === '7', '--n is not the word count');
