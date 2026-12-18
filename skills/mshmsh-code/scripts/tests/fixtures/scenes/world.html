@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scenes test page: a 3D piece the scroll moves between its places</title>
+<link rel="icon" href="data:,">
+<script type="importmap">{ "imports": { "three": "/vendor/three/build/three.module.min.js", "/vendor/three/build/three.core.js": "/vendor/three/build/three.core.min.js", "three/addons/": "/vendor/three/examples/jsm/" } }</script>
+<link rel="stylesheet" href="/assets/scenes/scenes.css">
+<style>
+  body { margin: 0; background: #14110e; color: #f1e9dc; font: 1.0625rem/1.5 system-ui, sans-serif; }
+  h1, h2, p { margin: 0 0 1rem; }
+  h1, h2 { font-size: clamp(2.25rem, 6vw, 5rem); line-height: 1; font-weight: 400; }
+  a { display: inline-block; min-height: 44px; padding: 12px 0; color: inherit; }
+  :focus-visible { outline: 2px solid #c9a227; outline-offset: 4px; }
+  .skip { position: fixed; top: 8px; left: 8px; z-index: 5; padding: 12px 16px; background: #f1e9dc; color: #14110e; transform: translateY(-300%); }
+  .skip:focus { transform: none; }
+  /* Each section: its text, and a spot the piece rests in. Side by side on a wide screen, the spot
+     above the text on a narrow one. */
+  section { min-height: 100vh; min-height: 100svh; box-sizing: border-box; padding: 2rem; display: grid; gap: 2rem; align-items: center; grid-template-columns: 1fr 1fr; }
+  .spot { width: 100%; max-width: 24rem; aspect-ratio: 3 / 4; justify-self: center; }
+  .spot img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  @media (max-aspect-ratio: 1 / 1) {
+    section { grid-template-columns: 1fr; align-content: center; }
+    .spot { order: -1; width: auto; height: 42vh; height: 42svh; }
+  }
+  @media (max-height: 28rem) { .spot { height: 70vh; width: auto; } }
+</style>
+<script>
+  // Test switches, read before world.js starts: ?nowebgl takes WebGL away, ?still asks for reduced
+  // motion, ?dpr=3 says the screen draws 3 pixels per CSS pixel.
+  const ask = new URLSearchParams(location.search);
+  if (ask.has('nowebgl')) {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return /webgl/i.test(kind) ? null : get.call(this, kind, ...rest); };
+  }
+  if (ask.has('still')) {
+    const media = matchMedia.bind(window);
+    window.matchMedia = (query) => (/prefers-reduced-motion:\s*reduce/.test(query) ? media('all') : media(query));
+  }
+  if (ask.has('dpr')) Object.defineProperty(window, 'devicePixelRatio', { get: () => Number(ask.get('dpr')) });
+</script>
+<script type="module" src="/assets/scenes/world.js"></script>
+</head>
+<body>
+<canvas data-world="jug.gltf" aria-hidden="true"></canvas>
+<a class="skip" href="#main">Skip to content</a>
+<main id="main">
+  <section>
+    <div><h1>Kawa Brass</h1><p>Hammered and engraved by hand.</p></div>
+    <div class="spot" data-view="turn: 0; tilt: 10"><img alt="An engraved brass water jug" width="300" height="400" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 8'%3E%3Cpath d='M2 1h2v1l1 2-1 3H2L1 4l1-2z' fill='%23c9a227'/%3E%3C/svg%3E"></div>
+  </section>
+  <section>
+    <div class="spot" data-view="turn: 120; tilt: 25; zoom: 2.4; at: .62"></div>
+    <div><h2>The band</h2><p>Three days with a small chisel. <a href="#order">Order a jug</a></p></div>
+  </section>
+  <section id="order">
+    <div><h2>Order</h2><p>Saturday to Thursday, 9 to 6.</p></div>
+    <div class="spot" data-view="turn: 250; tilt: 0"></div>
+  </section>
+</main>
+<script>
+  // With ?check the page checks itself and logs a console error when the world is wrong, which
+  // ui-check counts as a FAIL. world.test.mjs opens it on a laptop, and worlds.html opens it in frames.
+  if (ask.has('check')) addEventListener('load', async () => {
+    const say = (ok, what) => { if (!ok) console.error(`world self-check (${innerWidth}x${innerHeight}${location.search}): ${what}`); };
+    const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+    // ui-check counts errors only while it waits on the page, so a check that is still running
+    // when the wait ends would pass unseen. Say so before then (?limit= is in milliseconds).
+    let finished = false;
+    const limit = Number(ask.get('limit')) || 11000;
+    setTimeout(() => say(finished, `the check didn't finish within ${limit / 1000} s`), limit);
+    const done = () => { finished = true; document.documentElement.dataset.selfCheck = 'done'; };
+    const canvas = document.querySelector('canvas[data-world]');
+    const spots = [...document.querySelectorAll('[data-view]')];
+    const still = spots[0].querySelector('img');
+    for (let i = 0; i < 200 && !['ready', 'off'].includes(canvas.dataset.worldState); i++) await pause(100);
+    const shows = (el) => parseFloat(getComputedStyle(el).opacity) > 0.95 && el.getBoundingClientRect().height > 0;
+
+    if (ask.has('nowebgl') || ask.has('still')) {
+      const why = ask.has('nowebgl') ? 'without WebGL' : 'with reduced motion';
+      say(canvas.dataset.worldState === 'off', `${why} the world says "${canvas.dataset.worldState}", not "off"`);
+      say(!canvas.world, `${why} the world still made a renderer`);
+      await pause(1500); // a download is listed once it has finished
+      const fetched = performance.getEntriesByType('resource').map((e) => e.name).filter((name) => /three\.(module|core)(\.min)?\.js|\.gltf$|\.glb$/.test(name));
+      say(fetched.length === 0, `${why} the page still downloads ${fetched.map((name) => name.split('/').pop()).join(', ')}, which it won't use`);
+      say(shows(still), `${why} the still of the piece is not shown`);
+      return done();
+    }
+    say(canvas.dataset.worldState === 'ready', `the world never got ready (it says "${canvas.dataset.worldState}")`);
+    if (!canvas.world) { say(false, 'no world object on the canvas'); return done(); }
+    const world = canvas.world;
+    say(canvas.getAttribute('aria-hidden') === 'true', 'the canvas is not hidden from screen readers');
+    say(getComputedStyle(canvas).position === 'fixed' && getComputedStyle(canvas).pointerEvents === 'none', 'the canvas is not a fixed layer that lets clicks through (is scenes.css loaded?)');
+    const loaded = performance.getEntriesByType('resource').map((e) => e.name.split('/').pop());
+    const plain = loaded.filter((name) => /^three\.(module|core)\.js$/.test(name));
+    say(!plain.length && loaded.includes('three.core.min.js') && loaded.includes('three.module.min.js'), `three.js loads as ${loaded.filter((name) => /^three\./.test(name)).join(', ')}: the plain files weigh 2.1 MB, the .min.js ones 0.8 MB`);
+    const ratio = canvas.width / canvas.clientWidth;
+    say(ratio <= Math.min(devicePixelRatio, 2) + 0.01 && ratio >= Math.min(devicePixelRatio, 2) - 0.01, `the canvas draws ${ratio.toFixed(2)} pixels per CSS pixel on a ${devicePixelRatio}x screen; it should draw ${Math.min(devicePixelRatio, 2)}`);
+
+    // Wait until the view has caught up with the scroll, at most 4 s.
+    const settle = async () => {
+      await pause(150);
+      for (let i = 0; i < 80 && world.drawing; i++) await pause(50);
+      say(!world.drawing, 'the world is still drawing 4 s after the scroll stopped');
+      await pause(100);
+    };
+    // Where the piece is drawn, in CSS pixels: ask for a frame, then read the canvas in a frame queued
+    // after the world's own, before the browser presents it and clears it.
+    const drawn = () => new Promise((resolve) => {
+      dispatchEvent(new Event('resize'));
+      requestAnimationFrame(() => {
+        const w = 400, h = Math.max(1, Math.round(w * canvas.height / canvas.width));
+        const probe = document.createElement('canvas'); probe.width = w; probe.height = h;
+        const ctx = probe.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(canvas, 0, 0, w, h);
+        const { data } = ctx.getImageData(0, 0, w, h);
+        let l = w, t = h, r = -1, b = -1;
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (data[(y * w + x) * 4 + 3] > 24) { l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); }
+        const k = canvas.clientWidth / w;
+        const rects = spots.map((spot) => spot.getBoundingClientRect());
+        let all = 0, stray = 0;
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          if (data[(y * w + x) * 4 + 3] <= 24) continue;
+          all++;
+          if (!rects.some((s) => x * k >= s.left - 3 && x * k <= s.right + 3 && y * k >= s.top - 3 && y * k <= s.bottom + 3)) stray++;
+        }
+        resolve(r < 0 ? null : { left: l * k, top: t * k, right: (r + 1) * k, bottom: (b + 1) * k, stray: stray / all, at: (x, y) => data[(Math.round(y / k) * w + Math.round(x / k)) * 4 + 3] > 24 });
+      });
+    });
+    const fmt = (b) => `${Math.round(b.left)},${Math.round(b.top)} to ${Math.round(b.right)},${Math.round(b.bottom)}`;
+    // The piece rests in a spot: drawn inside it (2 px to spare), filling its width or its height.
+    const restsIn = async (spot, where) => {
+      const box = await drawn(), r = spot.getBoundingClientRect();
+      if (!box) return say(false, `nothing is drawn ${where}`);
+      const inside = box.left >= r.left - 2 && box.right <= r.right + 2 && box.top >= r.top - 2 && box.bottom <= r.bottom + 2;
+      const fills = Math.max((box.right - box.left) / r.width, (box.bottom - box.top) / r.height);
+      say(inside && fills > 0.8, `${where} the piece is drawn at ${fmt(box)}, not filling its spot at ${fmt(r)} (fills ${fills.toFixed(2)})`);
+    };
+    const rest = (i) => world.spots.find((s) => s.el === spots[i])?.rest;
+    const near = (a, b, by) => Math.abs(a - b) <= by;
+
+    // 1. At the top the piece rests in the first spot, and the still has made way for it.
+    scrollTo(0, 0); await settle();
+    await pause(1400);
+    say(parseFloat(getComputedStyle(still).opacity) < 0.05, 'the still still shows over the drawn piece');
+    await restsIn(spots[0], 'at the top');
+
+    // 2. Halfway to the second spot the piece is between the two views; at the second spot it is
+    //    that spot's view, a close-up of the band, centred on the spot.
+    scrollTo(0, (rest(0) + rest(1)) / 2); await settle();
+    // On an upright screen the text sits above and below the spots, so the piece must not glide
+    // across it: it stays inside the spots, which scroll with the page.
+    if (innerHeight > innerWidth) {
+      const between = await drawn();
+      say(Boolean(between) && between.stray < 0.005, `halfway between two spots on an upright screen ${between ? `${(between.stray * 100).toFixed(1)}% of the piece is drawn outside the spots, over the text` : 'nothing is drawn'}`);
+    }
+    say(world.view.turn > 20 && world.view.turn < 100, `halfway to the second spot the turn is ${world.view.turn.toFixed(1)}, not between 0 and 120`);
+    scrollTo(0, rest(1)); await settle();
+    const v = world.view;
+    say(near(v.turn, 120, 1) && near(v.tilt, 25, 1) && near(v.zoom, 2.4, 0.01) && near(v.at, 0.62, 0.01), `at the second spot the view is ${JSON.stringify(v)}`);
+    const r1 = spots[1].getBoundingClientRect(), box1 = await drawn();
+    say(Boolean(box1) && box1.at(r1.left + r1.width / 2, r1.top + r1.height / 2), 'at the second spot nothing is drawn at the middle of the spot');
+    // At zoom 1 the jug is narrower than its spot; at 2.4 it spans the spot from side to side.
+    if (box1) say(box1.right - box1.left >= r1.width * 0.98, `at the second spot the close-up is ${Math.round(box1.right - box1.left)} px wide, narrower than its spot (${Math.round(r1.width)} px): the zoom isn't drawn`);
+
+    // 3. At the end of the page the piece rests in the last spot, though that spot can't reach
+    //    the middle of the screen.
+    scrollTo(0, document.documentElement.scrollHeight); await settle();
+    await restsIn(spots[2], 'at the end of the page');
+
+    // 4. Once it has arrived nothing more is drawn.
+    const frames = world.frames;
+    await pause(1000);
+    say(world.frames === frames && !world.drawing, `the world keeps drawing after it has arrived (${world.frames - frames} frames in 1 s)`);
+    done();
+  });
+</script>
+</body>
+</html>

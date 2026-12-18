@@ -2,7 +2,7 @@
 
 Read this when the client asks for the feel of award-winning sites: they say "Awwwards", "immersive" or "like an agency site", or they show you one. It adds scenes to a page that already follows `web.md` and `../concerns/visual-design-and-ux-writing.md`. On every other page the limit of one planned moment still holds.
 
-The working code is in `assets/scenes/` in this skill: `scenes.js` and `scenes.css`, plain JS and CSS with no library. Copy both into the project instead of retyping them.
+The working code is in `assets/scenes/` in this skill: `scenes.js` and `scenes.css`, plain JS and CSS with no library, and `world.js` for a 3D model (§12). Copy them into the project instead of retyping them.
 
 ## Contents
 1. What the client is asking for
@@ -16,6 +16,7 @@ The working code is in `assets/scenes/` in this skill: `scenes.js` and `scenes.c
 9. The floor under every scene
 10. Check it
 11. What the files leave out
+12. One 3D piece
 
 ## 1. What the client is asking for
 
@@ -39,7 +40,7 @@ The working code is in `assets/scenes/` in this skill: `scenes.js` and `scenes.c
 
 - **Whose call:** the feel is the client's ask, so scenes are in scope. Which scene is a choice with nameable options (Decisions, in SKILL.md). When someone can answer, offer two or three scene ideas with their cost, plus "Type only", and build the pick. When nobody can answer, or they asked not to be asked again, build the one you'd recommend, say in a line what it stands for, and say that deleting the `<canvas>` or the `data-scene` attributes turns it off.
 - **Where a scene comes from, best first:**
-  1. The client's own film or photos (§7). Ask for them before drawing anything. Never use stock film of someone else's place as theirs.
+  1. The client's own film or photos (§7), or a 3D model of something they make (§12). Ask for them before drawing anything. Never use stock film of someone else's place, or a stock model, as theirs.
   2. Something drawn in code from what the business does with its hands: heat rising off a bakery's oven, water sheeting down glass for a car wash, the weave for a carpet shop (§6), a delivery route or a product's outline (§8).
   3. The type itself (§5), when neither fits.
 - **Say what it stands for.** "The field is the heat off the oven" is a scene. A gradient, blob, particle cloud or grid that would fit any business is the generated look, and fails.
@@ -49,6 +50,7 @@ The working code is in `assets/scenes/` in this skill: `scenes.js` and `scenes.c
   | The client gave you | Move | Where |
   |---|---|---|
   | A film | The video as the scene, full or opening from a card | §7, reveals in §5 |
+  | A 3D model of a piece they make or sell | The piece carried from spot to spot | §12 |
   | Four or more photos of things they sell or made | A sideways track | §5 |
   | One to three strong photos | Frames that drift, uncovered by a wipe or an iris | §5 |
   | A process, a history, chapters | A stack, or one at a time | §5 |
@@ -359,4 +361,52 @@ The winners also do these. The files don't, and this is what to tell a client wh
 - **Sound** (25 of 78): a site that plays by itself gets closed. Only with a visible control, off by default, when sound is the subject.
 - **A smooth-scroll library** (42 of 78 use Lenis): these files follow the browser's own scroll, which keeps the keyboard, find-in-page and anchor links working. If the client wants the glide, `web.md` §5 says when to add one and what you then have to close yourself.
 - **Navigation that inverts over whatever is under it** (`mix-blend-mode: difference`): it fails contrast on mid-tone pictures.
+- **A whole 3D world you move through** (32 of 78 were one screen of that): it needs its own controls and a loading screen, and its text is hard to reach. `world.js` shows one piece on a page that still reads as a page.
 
+## 12. One 3D piece
+
+When the client has a 3D model of something they make or sell (a scan, a CAD export), `world.js` draws it on a canvas behind the page and the scroll carries it from place to place, turning it as it goes. It needs three.js, loaded by an import map with the version pinned: no npm, no bundler.
+
+```html
+<head>
+  <script type="importmap">{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js",
+    "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  } }</script>
+  <link rel="stylesheet" href="scenes.css">
+  <script type="module" src="world.js"></script>
+</head>
+<body>
+  <canvas data-world="models/jug.glb" aria-hidden="true"></canvas>
+  <main>
+    <section class="intro">
+      <div><h1>Kawa Brass</h1> ...</div>
+      <div class="spot" data-view="turn: 0; tilt: 10"><img src="stills/still-1.webp" width="768" height="1024" alt="The engraved water jug"></div>
+    </section>
+    <section>
+      <div class="spot" data-view="turn: 120; tilt: 25; zoom: 2.4; at: .62"><img src="stills/still-2.webp" width="768" height="1024" alt=""></div>
+      <div><h2>Engraved by hand</h2> ...</div>
+    </section>
+```
+
+- **Spots are boxes the page lays out.** One `[data-view]` in each section that shows the piece, sized by the page's own CSS (`aspect-ratio`, or the still inside it): beside the text on a wide screen, above it on a phone. The piece rests inside its spot, so at rest it never covers text.
+- **What a spot says:**
+
+  | Word | Means | Default |
+  |---|---|---|
+  | `turn` | degrees round the piece; 0 is its front, the side facing +Z in the model | 0 |
+  | `tilt` | degrees from above; 0 is level, 30 looks down on it | 0 |
+  | `zoom` | 1 fits the piece in the spot; 2.4 is a close-up that spills past the spot's edges | 1 |
+  | `at` | which height of the piece sits at the spot's middle, 0 its foot and 1 its top | .5 |
+
+- **How it moves.** When a spot's middle reaches the middle of the screen, the piece rests in it, seen as the spot says. Between two spots it glides from one to the next. A spot near the top or the end of the page, which can't reach the middle, holds the piece there. It turns only with the scroll: a piece that turns on its own draws all the time, which costs a phone its battery.
+- **On an upright screen it stays in the spots.** There the text sits above and below each spot, and a piece gliding across the middle of the screen would sit on the headings as they pass. So on a portrait screen the piece stays inside the spots as they scroll by, clipped to them, and only its view moves on. `--world-glide` on the canvas sets this: 1 glides, 0 stays. `scenes.css` gives 1, and 0 in portrait.
+- **The stills come from the model.** `node scripts/world-stills.mjs index.html --out=stills` opens the page, rests the piece in each spot and saves it there on a clear background, at twice the spot's size. Put each one in its spot as an `<img>`. They are the first paint, the view with reduced motion or without WebGL, and the picture while three.js loads. Then `world.js` fades them out. The first one carries the alt text; the rest have `alt=""`. Make them again when a spot's view or shape changes. If the phone layout gives the spots another shape, make a second set with `--width=390 --height=844` and use `<picture>` with a media query in the spots.
+- **Only what will be drawn loads.** Under reduced motion, without WebGL, or with no spot on the page, `world.js` stops before it loads three.js or the model, and the stills stay.
+- **The model:** glTF, as a `.glb` or a `.gltf` with its files beside it. Keep it under about 3 MB, with textures 1024 or 2048 px wide. `npx @gltf-transform/cli optimize in.glb out.glb --compress quantize --texture-compress webp --texture-size 2048` shrinks one into a form three.js reads as it is. Its default, `--compress meshopt`, and `draco` need a decoder that `world.js` doesn't load.
+- **Its light** is a room for the piece to reflect, which metal needs or it shows black. The tone mapping keeps the model's own colours. For another mood, change those two lines in `world.js`: `ACESFilmicToneMapping` gives more contrast.
+- **Pin three.js** to one version, the one this was tested with: `@0.187.0`, never `@latest`. The map loads its `.min.js` files, 0.8 MB where the plain ones weigh 2.1 MB. Keep its middle line: `three.module.min.js` asks for the plain `three.core.js` by name, and that line hands it the small one. To host three.js on the site, copy `build/three.module.min.js`, `build/three.core.min.js` and the four files under `examples/jsm/` that `world.js` imports (`loaders/GLTFLoader.js`, `utils/BufferGeometryUtils.js`, `utils/SkeletonUtils.js`, `environments/RoomEnvironment.js`), keep their folders, and point all three lines of the map at them.
+- **What it costs:** one WebGL context, at most 2 pixels per CSS pixel, nothing drawn when the scroll stops. `data-world-state` on the canvas says `loading`, `ready` or `off`.
+
+**Check it.** Serve the folder (`npx serve`, or `python3 -m http.server`), because modules don't load from a file. Screenshot each spot at rest and halfway between two, at 390 and 1440 px wide: at rest the piece sits whole in its spot, and on the phone it never covers text. Then once with reduced motion on and once with WebGL off (Chrome's `--disable-webgl`): the stills show and nothing downloads three.js. `scripts/ui-check.mjs` checks the rest. A headless browser may draw it in software, so say that the frame rate on a phone is unchecked.

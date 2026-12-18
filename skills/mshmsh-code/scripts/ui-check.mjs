@@ -151,10 +151,13 @@ function findBrowser() {
 
 async function launch(exe) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "ui-check-"));
+  // --enable-unsafe-swiftshader lets WebGL draw on a computer without a graphics card (CI, a server),
+  // so a page's 3D is checked there too and not only its fallback. With a graphics card it does
+  // nothing. It is only unsafe for untrusted pages, and this opens the page it is given.
   const args = [
     "--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run",
     "--no-default-browser-check", "--disable-extensions", "--disable-sync", "--mute-audio",
-    "--disable-background-networking", "about:blank",
+    "--disable-background-networking", "--enable-unsafe-swiftshader", "about:blank",
   ];
   if (process.getuid?.() === 0) args.push("--no-sandbox");
   const proc = spawn(exe, args, { stdio: "ignore" });

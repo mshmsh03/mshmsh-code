@@ -73,6 +73,14 @@ canvas[data-field] { position: fixed; inset: 0 0 auto 0; width: 100%; height: 10
 :where(canvas[data-field] ~ *) { position: relative; z-index: 1; }
 .scenes[data-on-ground]:not([data-on-ground=""]) canvas[data-field] { opacity: 0; }
 
+/* The world: one 3D piece that world.js draws on a canvas behind the page, which never takes a
+   click. Put the canvas first in <body>; the page's [data-view] spots say where the piece rests.
+   --world-glide: 1 glides the piece from spot to spot; 0 keeps it inside the spots as they scroll,
+   for an upright screen, where the text sits above and below them. */
+canvas[data-world] { position: fixed; inset: 0 0 auto 0; width: 100%; height: 100vh; height: 100lvh; z-index: 0; pointer-events: none; --world-glide: 1; }
+@media (orientation: portrait) { canvas[data-world] { --world-glide: 0; } }
+:where(canvas[data-world] ~ *) { position: relative; z-index: 1; }
+
 /* A video that fills its stage, under the stage's text. */
 video[data-scene-video] { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.10.0 (2026-12-18)
+
+A 3D model of the client's piece, turned and carried by the scroll. A test build with 2.9.0 (a brass workshop whose engraved jug was scanned) got the laptop right and the phone wrong: the jug held one place on the screen while the page scrolled under it, so headings ran across it and the build's own fade cut it in half. Under reduced motion and without WebGL it still downloaded the 634 KB of three.js it then didn't use, and without WebGL three.js logged an error, which ui-check counts as a FAIL.
+
+- New `assets/scenes/world.js`: draws one glTF model on a canvas behind the page and carries it between spots the page lays out with its own CSS (`[data-view]`, each with `turn`, `tilt`, `zoom` and `at`). On a wide screen it glides from spot to spot; on an upright one it stays inside the spots as they scroll, so it never lies over the text (`--world-glide`). It draws only while something moves, at most 2 pixels per CSS pixel, and loads three.js and the model only when it will draw them.
+- New `scripts/world-stills.mjs`: makes each spot's still from the model itself, on a clear background, at twice the spot's size. The stills are the first paint and what shows with reduced motion or without WebGL.
+- `web-scenes.md` §12: the markup, the spots, how the piece moves, the stills, the model's size and how to shrink it with gltf-transform into a form three.js reads without a decoder, three.js pinned in an import map with no build step, and how to check it. §2 and §11 point to it.
+- A second fresh build with this version (the same brief) kept the jug inside its spots on the phone and loaded nothing it wouldn't draw: 0.27 MB without WebGL, where the first build took 1.23 MB and logged an error. It copied the plain three.js files the guide named, 2.1 MB of script. The import map now loads the `.min.js` files (0.8 MB), and the test page checks it gets those, with the guide's map the same as the tested one.
+- `scenes.css`: the canvas as a fixed layer behind the page, and `--world-glide`.
+- `ui-check.mjs` starts Chrome with `--enable-unsafe-swiftshader`, as `world-stills.mjs` does: on a computer without a graphics card (CI) WebGL then draws, so a page's 3D is checked there too and not only its fallback. The world test failed in CI without it.
+- New test `scripts/tests/world.test.mjs`, also in CI: a page with a small jug checks itself on a laptop, an upright phone at 3x, a phone on its side, without WebGL and with reduced motion, and the stills are read back. Each check was seen to fail with `world.js` broken the matching way: 12 faults tried, 12 caught.
+
 ## 2.9.1 (2026-12-18)
 
 - Safari scrolls to a control that gets focus a frame or two later than Chrome and Firefox. By then `scenes.js` had already looked, so in a sideways track the late scroll slid the row past its first link, and the link was off screen while it had focus. `scenes.js` now looks once more after that scroll, but only when the page hadn't moved yet and the control was still off screen, so a click on a link that jumps elsewhere is left alone. Found by running the scene test pages in Safari's engine (Playwright's WebKit). The test page now copies Safari's timing, so the Chrome test in CI catches it too.
