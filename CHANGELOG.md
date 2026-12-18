@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.8.0 (2026-12-17)
+
+Measurements from a design research run (12 award-winning sites read in a browser, and the jury scores of 100 Awwwards winners), kept to what this skill didn't already say.
+
+- `references/platforms/web.md` §5: easing. Ease out for what enters or answers, ease in-out for what travels, with four curves read from award-winning sites and their reveal and hover durations. Three small rules: nothing scales in from 0, lists stagger by 30 to 80 ms, and frequent actions get no animation.
+- `references/concerns/visual-design-and-ux-writing.md` §2: one reference site is a trap. Ask which property is wanted, or bring two or three references from different fields.
+- §10: display type as measured (size in vw, line height 0.80 to 1.05, negative letter-spacing), colour as measured (tinted neutrals, greys from the text colour, a rare accent, mostly no shadows), and what to keep when the client asks for an award-style site: usability was the jury's lowest score on 85 of 100 winners and accessibility the developer jury's lowest on 57.
+- New test case `evals/landing-page-sets-type-and-motion`. It hasn't been run yet.
+
 ## 2.7.1 (2026-12-08)
 
 - The skill moved into `skills/mshmsh-code/`, where the Claude app looks for a plugin's skills. Before, the app installed the plugin but found no skill in it, so it couldn't be used there. Nothing in the skill changed.
