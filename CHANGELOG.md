@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.8.0 (2026-12-17)
+## 2.9.0 (2026-12-18)
 
 Scenes, for a client who asks for the feel of award-winning sites. 78 Awwwards winners were opened and measured this month: 69 had video or a canvas, and of the 46 that scroll like a page, 41 clip pictures with `clip-path`, 35 pin a section, 31 change ground on the way down and 29 run a row wider than the screen. A careful page of type alone has their type and lacks all of that.
 
@@ -13,6 +13,15 @@ Scenes, for a client who asks for the feel of award-winning sites. 78 Awwwards w
 - The guide's recipe for a button that follows the page put it last in the Tab order. It is now a fixed button placed right after the opening's words, with a three-line way to hide it while the closing section shows its own.
 - `ui-check.mjs` lets the page settle after its Tab walk before it measures contrast. On the carpet page, which changes colour as it scrolls, it reported a false contrast FAIL in 5 of 6 runs with axe, measured halfway through a colour fade; 0 of 6 after.
 - New test `scripts/tests/scenes.test.mjs` with two pages that check their own moves, a third that checks both on a short screen, and new case `evals/landing-page-builds-scenes`.
+
+## 2.8.0 (2026-12-17)
+
+Measurements from a design research run (12 award-winning sites read in a browser, and the jury scores of 100 Awwwards winners), kept to what this skill didn't already say.
+
+- `references/platforms/web.md` §5: easing. Ease out for what enters or answers, ease in-out for what travels, with four curves read from award-winning sites and their reveal and hover durations. Three small rules: nothing scales in from 0, lists stagger by 30 to 80 ms, and frequent actions get no animation.
+- `references/concerns/visual-design-and-ux-writing.md` §2: one reference site is a trap. Ask which property is wanted, or bring two or three references from different fields.
+- §10: display type as measured (size in vw, line height 0.80 to 1.05, negative letter-spacing), colour as measured (tinted neutrals, greys from the text colour, a rare accent, mostly no shadows), and what to keep when the client asks for an award-style site: usability was the jury's lowest score on 85 of 100 winners and accessibility the developer jury's lowest on 57.
+- New test case `evals/landing-page-sets-type-and-motion`. It hasn't been run yet.
 
 ## 2.7.1 (2026-12-08)
 

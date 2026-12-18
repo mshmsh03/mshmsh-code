@@ -119,6 +119,8 @@ Every screen that loads data has **loading, empty, error and success** states, d
   - Zero the view-transition durations under reduced motion.
 - **Animate only `transform` and `opacity`,** and list the properties. `transition: all` / `transition-all` is a smell.
 - **Interruptible and short:** exit ~150 ms, enter ~210 ms, movement ~400 ms. Autoplaying motion longer than 5 s needs a pause control. Nothing flashes more than 3 times per second.
+- **Easing:** ease out for anything that enters or answers an action. It starts fast, so the screen feels quick. Ease in-out for things that travel across the screen. Ease-in and linear make interface motion feel late or mechanical, so keep linear for constant motion (a spinner, a marquee). Curves read from the CSS of 12 award-winning sites in December 2026: `cubic-bezier(0.19, 1, 0.22, 1)` and `cubic-bezier(0.23, 1, 0.32, 1)` for reveals and hovers, `cubic-bezier(0.65, 0.05, 0, 1)` and `cubic-bezier(0.76, 0, 0.24, 1)` for large moves. On those pages a reveal lasts 0.3 to 0.8 s and hover feedback 0.1 to 0.2 s. Only scene-sized moves run past a second.
+- **Small rules:** nothing scales in from 0 (start near 0.95 with opacity 0). Stagger the items of a list by 30 to 80 ms. An action someone does many times a day gets no animation at all.
 - **Origins and targets:** set `transform-origin` at the trigger, so a dropdown grows from its button. Animate a wrapper element, not the `<svg>` itself.
 - **Restraint:** one deliberate entrance moment beats a fade-up on every section, which reads as AI-generated.
 - **Media:** use `<video autoplay muted loop playsinline poster>` instead of a GIF, and stop it under reduced motion.
