@@ -39,6 +39,8 @@ Read this when building anything that runs on a server or talks to one: APIs, we
 
 Pick one style per boundary and offer the choice when it isn't obvious. Whatever the style: typed contracts, one error shape, pagination, and authorization per record (`../build/architecture-and-data.md` §3).
 
+**A contract both sides read:** for a REST API that an app or another team uses, produce an OpenAPI 3.1 file from the server's types (zod, Pydantic, the framework's own), validate it in CI, and generate the client's types from it. OpenAPI 3.2 came out in September 2025, but tools still lag; say which version you use.
+
 ## 3. Databases from a server
 
 - **Migrations through a tool,** committed, reviewed, run before the code that needs them, never edited after deploy: Prisma Migrate or Drizzle Kit, Alembic or Django migrations, golang-migrate, goose or Atlas, Flyway or Liquibase, EF Core migrations, Laravel or Rails migrations, sqlx or Diesel for Rust.
@@ -53,8 +55,8 @@ Pick one style per boundary and offer the choice when it isn't obvious. Whatever
 - **Move slow or unreliable work out of the request:** emails, SMS, image processing, reports, calls to flaky third parties. Return quickly and let a worker do it.
 - **Jobs run at least once,** so every job is idempotent: keyed by the business intent, checked with a unique constraint or a processed-marker before acting.
 - **Retries** with exponential backoff and jitter, a maximum attempt count, and a dead-letter queue (or failed-jobs table) that someone looks at.
-- **Use an established queue** for your stack rather than a hand-rolled table poller: for example BullMQ (Node), Celery, RQ or Dramatiq (Python), Sidekiq (Ruby), Hangfire (.NET), Laravel queues, or a managed queue. A Postgres-backed queue (`for update skip locked`) is fine at small scale.
-- **Scheduled jobs** (cron, cloud schedulers, CI schedules): prevent overlapping runs with a lock, write times in UTC, log every run's outcome, and alert when a run fails or doesn't happen at all.
+- **Use an established queue** for your stack rather than a hand-rolled table poller: for example BullMQ (Node), Celery, RQ or Dramatiq (Python), Sidekiq (Ruby), Hangfire (.NET), Laravel queues, or a managed queue. A Postgres-backed queue (`for update skip locked`) is fine at small scale, and fits the one-database rule: pg-boss or Graphile Worker (Node) add the job in the same transaction as the sale, which a separate Redis queue can't. Failed jobs end in a list the owner can see after their last attempt; a job that disappears silently is a lost email or receipt.
+- **Scheduled jobs** (cron, cloud schedulers, CI schedules): with two instances of the app, a cron inside each runs the job twice; take a database advisory lock (`pg_try_advisory_lock`) or run it in one scheduler. A serverless function that sleeps never runs it. Prevent overlapping runs with a lock, write times in UTC, log every run's outcome, and alert when a run fails or doesn't happen at all.
 - **Work started after the response is sent can be lost** on serverless platforms unless the platform offers a "wait until" or after-response hook. Use a queue for anything that must happen.
 
 ## 5. Serverless and edge functions
@@ -64,6 +66,12 @@ Pick one style per boundary and offer the choice when it isn't obvious. Whatever
 - **Edge runtimes** lack parts of the standard library (filesystem, some Node APIs, native modules). Check before choosing one.
 - **Secrets** come from the platform's secret store, scoped per environment; never bundled into client-side code by a shared config file.
 - **Costs scale per invocation:** cap concurrency and set budget alerts, especially for anything a stranger can trigger.
+- **Free backend limits that bite, checked on 2026-12-19** (re-read the pages before quoting):
+  - Cloudflare Workers Free: 100,000 requests a day and 10 ms of CPU per request (waiting on the network doesn't count). Image resizing, PDFs and password hashing go over it.
+  - Firebase: Cloud Functions need the Blaze plan, which needs billing, so a "free Firebase backend with functions" doesn't exist. The Spark plan has no functions.
+  - Render Free: a web service sleeps after 15 minutes without traffic and takes about a minute to wake; its free Postgres is deleted after 30 days.
+  - Supabase Free pauses a project after a week without activity and keeps no backups you can restore from: schedule your own `pg_dump` to a place the owner controls.
+  - Commercial use: Vercel Hobby is personal and non-commercial only (`../build/shipping.md` §2).
 
 ## 6. Backend-as-a-service: Firebase and Supabase
 
@@ -85,6 +93,7 @@ When clients talk to the database directly, **the access rules are the backend.*
 
 **Supabase:**
 - **RLS on every table in an exposed schema,** with policies for each operation, tested with two users; the `anon` and `authenticated` roles reach the database directly through the API.
+  - Since 2026, tables created in `public` aren't exposed to the API on their own: new projects since 30 May 2026, existing ones since 30 October 2026. The app then gets a permission error (42501). The migration that creates a table also enables RLS and grants to `authenticated` only what it needs; never `grant all ... to anon` to make the error go away.
 - **The service-role (secret) key bypasses RLS:** server-only, never in a client, never in a `NEXT_PUBLIC_` or similar variable.
 - **Database functions** (`security definer`) run with their owner's rights: set `search_path`, check the caller inside, and revoke execute from `public` where needed.
 - **Run the security advisors** (`supabase db advisors`, CLI 2.81+, or the dashboard) after schema changes.

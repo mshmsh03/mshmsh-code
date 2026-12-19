@@ -51,6 +51,9 @@ After approval the next step is the plan, not code.
   - **Contract-first:** freeze the API, document shape, message format or sync payload first, then build both sides against it, with the UI on mock data.
   - **Risk-first:** prove the scariest piece first: offline sync, payment callbacks, a hardware SDK, right-to-left receipt printing, the slowest query, an unfamiliar library.
 - **Prefactor before features:** make the change easy, then make the easy change.
+- **A Definition of Done agreed with the client at the start** (the one Scrum idea that carries over to one builder): tests green, the two-account test, the keyboard path, deployed to preview, and the client's three real jobs done on the real device with real data ("take a cash sale, refund one, close the day"). Green tests alone are the builder's done, not the client's.
+- **Estimates are ranges:** at the idea stage an estimate can be off from a quarter to four times the real effort (the cone of uncertainty, a planning convention with weak research behind it). Give a range, name the biggest unknowns (the printer model, the payment gateway), and say when you will narrow it: after the risk-first slice.
+- **No ceremony for one builder:** no story points, velocity or daily stand-ups. One ordered list, a WIP limit of 1 or 2 (next, doing, done), a demo of the running slice every week or two, and for maintenance after launch a stated normal time ("a fix takes 3 days; I say so on day 3 if it won't").
 - **Wide renames and schema changes use expand → migrate → contract:**
   1. Add the new field or column beside the old one.
   2. Move callers in batches.

@@ -22,7 +22,7 @@
   .curtain { position: fixed; top: 0; left: 0; width: 1px; height: 1px; transform: translateX(-10px); transition: transform .3s; pointer-events: none; }
   .curtain.is-up { transform: translateX(-20px); }
   .stage { padding: 2rem; }
-  h1, h2 { font-size: clamp(2.5rem, 9vw, 8rem); line-height: .9; }
+  h1, h2 { font-size: clamp(3rem, 2rem + 6vw, 7rem); line-height: .9; }
   .scenes [data-step] { opacity: 0; transition: opacity .2s; }
   .scenes [data-step].is-on { opacity: 1; }
   .panel { display: grid; align-content: center; padding: 2rem; }
@@ -66,7 +66,7 @@
       </ul>
     </div>
   </section>
-  <section class="closing" data-scene="arrive"><p class="word" data-fit>Open every morning</p></section>
+  <section class="closing" data-scene="arrive"><p class="word" data-fit aria-hidden="true">Open every morning</p></section>
 </main>
 <template id="page-b">
   <section class="opening" data-scene data-rest="0" style="--len: .5" data-field-amount="1" data-field-origin="0.2,1">
@@ -105,7 +105,7 @@
       <button type="button" data-video-toggle>Pause video</button>
     </div>
   </section>
-  <section class="closing" data-scene="arrive"><p class="word" data-fit>Come hungry</p></section>
+  <section class="closing" data-scene="arrive"><p class="word" data-fit aria-hidden="true">Come hungry</p></section>
 </template>
 <script>
   // The page checks itself: ui-check reports a console error as a FAIL, which fails scenes.test.mjs.

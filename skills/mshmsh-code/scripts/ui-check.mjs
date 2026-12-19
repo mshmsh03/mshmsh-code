@@ -2,7 +2,9 @@
 // ui-check.mjs: does everything on the page work? It opens a local web app in headless Chrome or
 // Edge, presses every button, checks every same-site link, walks the page with Tab, and reports
 // dead controls, broken links, keyboard and focus problems, console errors, layouts that break
-// at 320 px and at the widths between the phone and the desktop (360 to 1024), small targets, number fields that lose what people type, and accessibility with
+// at 320 px and at the widths between the phone and the desktop (360 to 1024), text cut off on a
+// phone held sideways or under the text spacing some readers set, text that doesn't grow at 200%
+// zoom, small targets, number fields that lose what people type, and accessibility with
 // axe-core, checked again in dark mode when the page has one. No dependencies: it drives the
 // browser over the DevTools protocol (needs Node 22+). With no axe-core in the project it fetches
 // axe-core's own file once from jsDelivr, at the version pinned below, and runs it only if its
@@ -752,7 +754,50 @@ function pageHelpers() {
     return { width, scrollWidth: document.documentElement.scrollWidth, culprits };
   };
 
+  // Text cut off by a box that hides what doesn't fit (overflow hidden or clip, content larger
+  // than the box). The caller compares with the desktop view, so a box cut on purpose everywhere
+  // (a ticker, an ellipsis, screen-reader-only text) isn't blamed.
+  const clipped = () => {
+    const out = [];
+    for (const el of document.body.querySelectorAll("*")) {
+      if (!visible(el) || !el.textContent.trim()) continue;
+      const s = getComputedStyle(el);
+      const hides = (v) => v === "hidden" || v === "clip";
+      if ((hides(s.overflowY) && el.scrollHeight > el.clientHeight + 2) || (hides(s.overflowX) && el.scrollWidth > el.clientWidth + 2)) out.push(sel(el));
+    }
+    return out;
+  };
+  // WCAG 1.4.12's spacing: line height 1.5, paragraphs 2 em apart, letters 0.12 em and words
+  // 0.16 em apart. Letter spacing is left off Arabic-script text, which WCAG allows.
+  const spacing = (on) => {
+    let style = document.getElementById("__uic-spacing");
+    if (!on) {
+      style?.remove();
+      return true;
+    }
+    if (!style) {
+      style = document.createElement("style");
+      style.id = "__uic-spacing";
+      document.head.append(style);
+    }
+    style.textContent = "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; } "
+      + ":lang(ar), :lang(ckb), :lang(fa), :lang(ur), :lang(ps) { letter-spacing: normal !important; }";
+    return true;
+  };
+  // The size of each piece of visible text, to compare at the browser's largest zoom. Text hidden
+  // from screen readers is decoration (a repeated name, a band's copies) and is left out.
+  const textSizes = () => {
+    const out = [];
+    for (const el of document.body.querySelectorAll("h1, h2, h3, h4, h5, h6, p, li, a, button, label, td, th, dt, dd, span, figcaption, blockquote")) {
+      if (!visible(el) || el.closest('[aria-hidden="true"]') || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+      out.push([sel(el), parseFloat(getComputedStyle(el).fontSize)]);
+      if (out.length >= 300) break;
+    }
+    return out;
+  };
+
   window.__uic = {
+    clipped, spacing, textSizes,
     links,
     controls: () => controls().map(({ el, ...rest }, i) => ({ ...rest, i })),
     prepare, startWatch, effects, noise, hasCanvas, kbStart, kbStep, kbUnreached, basic, contrastCheck, colours, numberFields, settleAll, axeRun, targets, overflow,
@@ -871,6 +916,11 @@ class Page {
   phone() { return this.send("Emulation.setDeviceMetricsOverride", { width: 320, height: 720, deviceScaleFactor: 2, mobile: true }); }
   // A width between the phone and the desktop: phones and tablets below 1024, a laptop from there.
   at(width) { return this.send("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: width < 1024 ? 2 : 1, mobile: width < 1024 }); }
+  // A phone held sideways.
+  landscape() { return this.send("Emulation.setDeviceMetricsOverride", { width: 844, height: 390, deviceScaleFactor: 2, mobile: true }); }
+  // The desktop at 500% zoom, the most browsers allow: a fifth of the CSS width, each CSS pixel
+  // drawn five times as large.
+  zoomed() { return this.send("Emulation.setDeviceMetricsOverride", { width: Math.round(this.opts.width / 5), height: 160, deviceScaleFactor: 1, mobile: false }); }
   // Headless Chrome follows the computer's own light or dark setting, so the scheme is always set.
   scheme(value) { return this.media("prefers-color-scheme", value); }
   media(name, value) {
@@ -1223,9 +1273,51 @@ async function checkPage(page, url, ctx) {
     }
   }
   await page.desktop();
+  await sleep(150);
+  await viewChecks(page, add, over);
 
   if (ctx.opts.click) await pressAll(page, url, add, ctx, pageRecord);
   return { pageRecord, links };
+}
+
+// Text a reader loses in three common situations, each compared with the desktop view so a box
+// that is cut off on purpose everywhere isn't blamed: a phone held sideways (844 x 390), the
+// text spacing some readers set (WCAG 1.4.12), and zoom (WCAG 1.4.4: text can reach twice its size,
+// at any zoom up to the browser's 500%). Leaves the desktop view.
+async function viewChecks(page, add, over) {
+  const listOf = (items) => (items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items.at(-1)}` : items[0]);
+  const before = new Set((await page.evalSafe("__uic.clipped()")) || []);
+  const sizes = new Map((await page.evalSafe("__uic.textSizes()")) || []);
+
+  await page.evalSafe("__uic.spacing(true)");
+  await sleep(150);
+  const spaced = ((await page.evalSafe("__uic.clipped()")) || []).filter((s) => !before.has(s)).slice(0, 3);
+  await page.evalSafe("__uic.spacing(false)");
+  if (spaced.length) add({ level: "FAIL", id: "text-spacing", name: "", selector: spaced[0], detail: `with the text spacing some readers set (WCAG 1.4.12: line height 1.5, paragraphs 2 em apart, letters 0.12 em, words 0.16 em) text is cut off in ${listOf(spaced)}: let the box grow (min-height instead of a fixed height with overflow hidden)` });
+
+  await page.zoomed();
+  await sleep(200);
+  const small = [];
+  for (const [s, size] of (await page.evalSafe("__uic.textSizes()")) || []) {
+    const was = sizes.get(s);
+    if (was && size > 0 && (size * 5) / was < 2) small.push({ s, grows: (size * 5) / was });
+  }
+  small.sort((a, b) => a.grows - b.grows);
+  if (small.length) {
+    const top = small.slice(0, 3);
+    add({ level: "WARN", id: "zoom-text", name: "", selector: top[0].s, detail: `even at 500% zoom, the most a browser allows, ${listOf(top.map((x) => `${x.s} (${x.grows.toFixed(1)}×)`))} doesn't reach twice its size (WCAG 1.4.4 asks that text can reach 200%): a size from vw alone, or a clamp() whose largest size is more than about 2.5 times its smallest, can't; give it a rem part and keep the ends within 2.5 times, like clamp(2rem, 1rem + 4vw, 5rem)` });
+  }
+
+  if (!over?.noViewport) {
+    await page.landscape();
+    await sleep(200);
+    const cut = ((await page.evalSafe("__uic.clipped()")) || []).filter((s) => !before.has(s)).slice(0, 3);
+    const wide = await page.evalSafe("__uic.overflow()");
+    if (cut.length) add({ level: "FAIL", id: "landscape", name: "", selector: cut[0], detail: `on a phone held sideways (844 x 390) text is cut off in ${listOf(cut)}: a box as tall as the screen hides what doesn't fit (use min-height: 100svh, not height)` });
+    if (wide && !wide.noViewport) add({ level: "FAIL", id: "landscape", name: "", selector: "", detail: `on a phone held sideways (844 x 390) the page is ${wide.scrollWidth} px, so it scrolls sideways${wide.culprits.length ? `; sticking out: ${wide.culprits.join(", ")}` : ""}` });
+  }
+  await page.desktop();
+  await sleep(150);
 }
 
 async function main() {

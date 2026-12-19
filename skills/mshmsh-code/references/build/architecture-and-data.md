@@ -38,13 +38,16 @@ Read this when choosing structure, designing a module or API, or sketching the d
   - 500 carries no internals; 201 is the answer for a create.
   - Never return 200 with `success: false`.
 - **One error shape everywhere:** `{ "error": { "code": "STOCK_INSUFFICIENT", "message": "...", "details": {...} } }`. Don't mix throwing, returning null and returning `{error}` across endpoints.
+  - When other teams, a mobile app or a gateway read the API, use the standard shape instead: RFC 9457 problem details (`application/problem+json`, with `type`, `title`, `status`, `detail`, and your own `code` and `errors`). Many frameworks already produce and read it.
+  - Either way, the `code` is stable and programs branch on it; the message is for people and gets translated (Kurdish, Arabic). A client never matches on the message text.
 - **Authorization per record, not just per route:** load the object, check the caller owns it or has the role, then act. See `security.md` §3.
 - **Additive changes only:** new fields are optional; never rename a field or change its type in place. Old app versions and offline clients keep sending old payloads for months.
 - **Paginate from day one:**
   - Cursors for growing data: fetch `limit + 1` to know whether there's a next page; in Firestore, `limit()` + `startAfterDocument()`.
   - Offsets only for small admin lists.
+  - Sort cursors by a unique tie-breaker (`created_at, id`): rows with the same timestamp otherwise repeat or go missing between pages.
   - Cap page size on the server.
-- **Timeouts on every external call.** A call without a timeout can hang a request, or a till, forever.
+- **Timeouts on every external call.** A call without a timeout can hang a request, or a till, forever. The defaults don't save you: Python's `requests` waits forever, and Node's `fetch` waits minutes for headers. Set one in each runtime: `AbortSignal.timeout(ms)` in JS, `timeout=` in Python's requests and httpx, `context.WithTimeout` in Go, `HttpClient.Timeout` in .NET, and a statement timeout on the database connection.
 
 ## 3. Error handling
 
@@ -65,10 +68,12 @@ Read this when choosing structure, designing a module or API, or sketching the d
 - **Idempotency keys come from the business intent** (the sale UUID created when the sale started, `charge:v1:${orderId}`), never a fresh random value or timestamp per attempt.
   - Claim the key with a unique-constraint insert, not "check then insert".
   - The same key with a different body is a 422.
+  - Store the response with the key, and answer a repeated key with the same response (status and body), not a 409: a till that lost the first answer must learn the sale went through.
+  - Send it in an `Idempotency-Key` header. That is the common convention (Stripe and others); the IETF standard for it is still a draft (December 2026).
   - Keep keys at least as long as the longest retry path. Stripe may drop idempotency keys after ~24 hours, so keep your own dedupe.
 - **Webhooks and queues deliver at least once.** Dedupe by `event.id` with a unique constraint before acting.
 - **Outbox pattern:** write the intent to an outbox row in the same transaction as the business change, then deliver it asynchronously and reconcile unknowns.
-- **Retries:** retry only transient errors (network, 429, 5xx), with exponential backoff, random jitter and a cap. Never retry 4xx validation errors.
+- **Retries:** retry only transient errors (network, 429, 5xx), with exponential backoff, random jitter and a cap. Never retry 4xx validation errors. Give the whole retry loop a deadline as well (for a till, about 15 s in all), then show the unknown outcome: five retries of 30 s each leave a cashier waiting minutes.
 - **Serverless state isn't shared:** a rate limiter, queue or cache in a module-level variable inside a serverless function isn't shared across instances, disappears when the function sleeps, and grows without bound. Work started after the response is sent can be lost (`../platforms/backend-and-apis.md` §5).
 
 ## 5. Data modelling
@@ -89,7 +94,7 @@ Sketch the data model before the UI: entities, relationships, who owns what, and
 
 **Audit fields:**
 - `created_at`, `updated_at` and `created_by` on business tables.
-- Soft-delete (`deleted_at`) where history matters or sync needs tombstones.
+- Soft-delete (`deleted_at`) where history matters or sync needs tombstones. A unique rule then needs a partial unique index (`create unique index on products (shop_id, barcode) where deleted_at is null`), or a deleted product blocks its barcode forever.
 - Append-only tables for sales, payments and stock movements.
 
 **Naming:** lowercase `snake_case` (quoted camelCase in Postgres is a lifelong annoyance). Migrations go through the tool (`../platforms/backend-and-apis.md` §3 lists one per language), are never edited after deploy, and run before the code that needs them.
@@ -111,5 +116,8 @@ Sketch the data model before the UI: entities, relationships, who owns what, and
   - Lock rows in a consistent order to avoid deadlocks.
   - Use `for update skip locked` for job queues.
   - Firestore transaction callbacks can re-run, so keep side effects (printing, local writes) out of them.
+- **Rules across rows and isolation levels.** Postgres runs at Read Committed by default (MySQL at Repeatable Read), where "read, check in code, write" lets two tills pass the same check: a daily refund limit of 100 gets two refunds of 60. In order of preference: one atomic `update ... where` as above; a unique constraint; `select ... for update` on the row the decision rests on; and for a rule that spans many rows, a `serializable` transaction retried on error 40001. Double-booked slots are stopped by the database itself: an exclusion constraint (`exclude using gist (doctor_id with =, slot with &&)`) or a unique row per slot.
+- **Two people editing one record:** a `version` column; the update says `where id = $1 and version = $2`, and 0 rows updated means someone saved first: answer 409 and show both, never overwrite silently.
+- **Big numbers arrive as strings:** node-postgres returns `bigint` and `numeric` as strings, so `count + 1` gives `"501"`. Convert on purpose, and send 64-bit ids to the browser as strings, since JavaScript numbers lose precision above 2^53.
 - **Serverless + Postgres:** connect through the pooler in transaction mode (Supabase port 6543), with prepared statements disabled where the driver needs it (postgres.js `prepare: false`, Prisma `?pgbouncer=true`).
 - **Find slow queries:** `explain (analyze, buffers)` (look for sequential scans on big tables and high "rows removed by filter"), and `pg_stat_statements` ordered by total time. For search, use a generated `tsvector` with a GIN index instead of `like '%x%'`.

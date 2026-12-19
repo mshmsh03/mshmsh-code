@@ -20,7 +20,8 @@ Read this before the first deploy and before every release, whatever the softwar
 - **Payments:** the gateway's sandbox credentials and a test callback URL for dev and preview, live credentials only in production. With Stripe, each webhook endpoint has its own `whsec_` secret.
 - **Secrets:**
   - `.env.example` is committed; `.env` never is.
-  - CI secrets go in GitHub Secrets, and production secrets in the host's secret store. A GitHub Environment (`environment: production`) adds prod-only secrets plus a required reviewer.
+  - CI secrets go in GitHub Secrets, and production secrets in the host's secret store. A GitHub Environment (`environment: production`) adds prod-only secrets plus a required reviewer. On GitHub Free, environments work only in public repositories, and on Free, Pro and Team, required reviewers and wait timers only in public ones (checked 2026-12-19): in a private repo the approval step silently isn't there.
+  - GitHub Actions' free allowance is now money: $12 a month on Free ($18 on Pro), at $0.006 a minute on Linux, $0.010 on Windows and $0.062 on macOS. That is about 2,000 Linux minutes but only about 190 macOS minutes, so an iOS build job uses it up fast.
   - CI that runs on pull requests never holds production secrets.
 - **Validate config at startup and fail immediately when something is missing:** a schema over the environment (zod in JS, Pydantic settings in Python, envconfig in Go, options validation in .NET, `@ConfigurationProperties` validation in Spring); in Dart, a startup check that throws when any key from `--dart-define-from-file=env/prod.json` is empty. Don't use `assert`, which release builds strip. A missing key should crash at boot, not at the first payment.
 - **Build-time config is baked in and public:** `NEXT_PUBLIC_*`, `VITE_*`, `EXPO_PUBLIC_*`, `--dart-define`, mobile build configs. A staging build can't be promoted to production; build once per environment, or load config at runtime.
@@ -40,6 +41,17 @@ Read this before the first deploy and before every release, whatever the softwar
 - **Infrastructure as code** (Terraform, OpenTofu, Pulumi, the platform's config file) once there's more than a couple of resources, reviewed like code, with `plan` before `apply`.
 
 The provider notes below cover common static and web hosts.
+
+**Free hosting, checked on 2026-12-19** (limits change: re-read the terms before quoting them):
+
+| Host | Free limits | Commercial use |
+|---|---|---|
+| Cloudflare Pages | 500 builds a month, 20,000 files, 25 MiB a file, static requests unlimited | Not barred in the terms read |
+| GitHub Pages | 1 GB a site, about 100 GB a month (soft) | Not for an online business or shop: GitHub bars sites made mainly for commercial transactions |
+| Netlify Free | 300 credits a month: a production deploy costs 15, each GB served 20 | Not checked. When the credits run out, the sites pause until the month resets |
+| Vercel Hobby | 100 GB transfer a month | Personal and non-commercial use only |
+
+For a paying client's site with no hosting budget, Cloudflare Pages is the default: its only hard limits are file count and file size. A client's shop never goes on GitHub Pages or Vercel Hobby.
 
 
 - **Build once, test it, ship those exact files.** Preview deploys for every PR (Netlify deploy previews, `firebase hosting:channel:deploy pr-123 --expires 3d`), then promote the tested build (`firebase hosting:clone <site>:<channel> <site>:live`) rather than rebuilding. Previews send `noindex`; production must not.
@@ -91,6 +103,11 @@ The provider notes below cover common static and web hosts.
 - Set a `runtimeVersion` policy so an update never lands on an incompatible binary.
 - Run `npx expo-doctor` and `npx expo install --check` before each release.
 
+**Store and signing facts that bite a client in Iraq** (checked 2026-12-19):
+- **Apple:** apps uploaded since 28 April 2026 must be built with Xcode 26 and the iOS 26 SDK. Enrolment from Iraq is uncertain (Apple says some regions aren't supported, and Iraqi applicants report enrolments that couldn't be completed): create the client's Apple developer account first, as a blocking risk, before promising an iOS app. The fallback is a web app added to the Home Screen, which iOS 26 opens as an app.
+- **Android developer verification:** Google is requiring apps on certified Android devices to come from verified developers, from 30 September 2026 in Brazil, Indonesia, Singapore and Thailand, and worldwide from 2027. A sideloaded APK for a shop's tablets will need it too: plan the account, and keep the signing key stored and backed up.
+- **Windows signing:** Microsoft's Artifact Signing (formerly Trusted Signing) issues public certificates only to organisations in a short list of countries and to individuals in the US and Canada, so not to a client in Iraq. The options: the Microsoft Store (free for individuals since September 2025; the Store signs the MSIX it publishes), a certificate bought from a certificate authority, or unsigned with SmartScreen's warning. Bought certificates last at most 460 days since 1 March 2026: a yearly renewal, with its date in the hand-over.
+
 **Native iOS and Android:** archive and upload with Xcode or Fastlane (TestFlight), and `bundleRelease` with Gradle for Play; keep signing in CI secrets or a managed signing service, never in the repo.
 
 **Windows desktop (Flutter):**
@@ -128,7 +145,7 @@ The provider notes below cover common static and web hosts.
   - **Advance** while crash-free users and the error rate hold steady.
   - **Hold** if errors rise 10-100%.
   - **Roll back** at 2x the baseline error rate or above, or when a new error type affects more than 0.1% of sessions.
-- **Write the rollback plan before deploying:** the trigger, the steps, what happens to data, and how long it takes. Rough times: flag off <1 min, web redeploy <5 min, database restore <15 min.
+- **Write the rollback plan before deploying:** the trigger, the steps, what happens to data, and how long it takes. Rough times: flag off <1 min, web redeploy <5 min, database restore <15 min. That restore time is a number you measured, not hoped for: run a restore drill into a fresh database before launch and write down the date, the minutes it took and the row counts on both sides. Some free plans can't meet it at all: Supabase Free keeps no backups, Neon Free can only go back a few hours, and Render's free database is deleted after 30 days.
   - **Firebase Hosting:** roll back from the release history.
   - **Netlify:** publish an older deploy.
   - **Vercel:** `vercel rollback`.
@@ -182,6 +199,10 @@ if (crashlytics) {
 
 **Know what's running:** a health endpoint that returns the version and git SHA, and the app version and build on an About screen.
 
+**Free monitoring, checked on 2026-12-19:** Sentry's free plan (one user, 5,000 errors a month) and one uptime monitor (UptimeRobot's free plan: 50 monitors, checks every 5 minutes) cover most small clients, with a health endpoint that returns the version.
+
+**After an outage, a short incident note**, blameless, as Google's SRE book puts it: the contributing causes, never a person to blame. One page: what happened and who was affected, start and end time (local time and UTC), how it was found, the cause, what was done, and what changes, each with an owner and a date.
+
 **Uptime:** an external monitor on the main URL and the health endpoint. After each deploy, check for status 200, key elements present, assets returning 2xx with the right content type, and no new console errors.
 
 ## 6. Migrations without breaking installed apps
@@ -206,7 +227,8 @@ if (crashlytics) {
 - **Server databases:**
   - Keep schema (DDL) and data (DML) migrations separate.
   - Test on production-sized data.
-  - Back up first (Firestore scheduled backups or point-in-time recovery; Supabase backups).
+  - Back up first (Firestore scheduled backups or point-in-time recovery; Supabase backups on a paid plan). Supabase Free has no automatic backups and pauses idle projects: take a `supabase db dump`, and restore it once into a second project before you rely on it. A backup never restored is a guess.
+  - Firebase: Cloud Storage and Cloud Functions need the Blaze plan, with a card on file (Storage since February 2026 for new buckets). When the owner wants nothing that needs a card, say which choices need one.
   - In production, a rollback is a new forward migration unless a tested `down` exists.
 - **Deprecations:**
   1. Prove the replacement in production first.
@@ -233,11 +255,12 @@ Use the sections that fit what you're shipping; every kind of software gets the 
 **CLIs and libraries:** `--help` and `--version` correct, install tested from the published package in a clean environment, changelog and migration notes for breaking changes.
 
 **Every web page:**
+- `scripts/site-check.mjs` on the built folder finds most of this list: run it and leave no FAIL.
 - A unique `<title>` and meta description, and a self-referencing canonical.
 - `<meta charset>` first, then the viewport tag.
 - `<html lang dir>` set correctly (for example `lang="ckb" dir="rtl"` for Sorani, `lang="ar" dir="rtl"` for Arabic).
 - One `<h1>` and a sensible heading order.
-- hreflang for each language version, plus `x-default`.
+- hreflang for each language version, plus `x-default`. hreflang takes ISO 639-1 codes only (Google's rule), so the Sorani page is `hreflang="ku"` while its `<html lang>` stays `ckb`.
 
 **Sharing previews** (WhatsApp, Facebook and Telegram scrapers don't run JS):
 - `og:title`, `og:description` and an **absolute** `og:image` (~1200×630) in the served HTML, plus `og:locale`.
@@ -246,7 +269,9 @@ Use the sections that fit what you're shipping; every kind of software gets the 
 
 **Discoverability:**
 - A `robots.txt` that doesn't block CSS or JS. Watch that a staging `Disallow: /` doesn't ship to production.
-- A `sitemap.xml` of canonical URLs, submitted in Search Console.
+- A `sitemap.xml` of canonical URLs, submitted in Search Console. Google ignores its `priority` and `changefreq`: leave them out.
+- `robots.txt` doesn't take a page out of search: a blocked page can still be listed. To keep a page out, let it be crawled and put `noindex` on it.
+- Structured data only for kinds Google still shows: FAQ rich results ended on 7 May 2026 and HowTo in 2023, so no `FAQPage` markup "for SEO".
 - `LocalBusiness` structured data (`Restaurant`, `Store`, `Pharmacy`) with address, phone, opening hours and geo, matching what's visible on the page. Validate it with the Rich Results Test.
 
 **Performance budget:**
@@ -257,13 +282,17 @@ Use the sections that fit what you're shipping; every kind of software gets the 
 **Legal and trust:**
 - A privacy policy that names what's collected (Analytics and Crashlytics included), how long it's kept, and a contact.
 - A working account-deletion path that also covers backups and analytics copies.
-- Cookie consent only if you actually set non-essential cookies.
+- **A cookie banner only when it's needed.** In the EU, storing or reading anything on the visitor's device needs consent first unless it is strictly needed for what they asked for (a cart, a login, a language choice): ePrivacy Directive Art. 5(3). The easy path is no banner at all: no non-essential cookie, analytics that set none, fonts self-hosted, YouTube behind a facade. No Kurdistan Region or Iraq cookie rule was found (December 2026); ask whether the client has EU visitors.
+- When a banner is needed: Reject is as easy as Accept (same level, same look), nothing non-essential loads before the choice, no box is ticked in advance, and changing your mind later is one link away. France's CNIL fined Google and Facebook in January 2022 for making refusal harder than acceptance.
+- Before launch, open the site in a fresh private window, press nothing, and look at DevTools' Application tab and Network panel: no cookie and no request to a tracker before a choice.
 
-**Analytics:** a handful of named events that answer launch questions (for a shop app: `sale_completed`, `sync_failed`, `receipt_printed`), with no personal data in the parameters.
+**Analytics:** first ask which decision a number would change. Then offer: none; Cloudflare Web Analytics (free, no cookies); Umami Cloud's free Hobby plan (one site, 100,000 events a month) or GoatCounter (hosted on donations; read its terms for a business); or a self-hosted Umami or Plausible CE when the client has a server. Then a handful of named events that answer launch questions (for a shop app: `sale_completed`, `sync_failed`, `receipt_printed`), with no personal data in the parameters.
 
 **Error pages:** a real 404 page, a friendly 500 page, and an offline screen for apps.
 
 **Basics:** favicon and app icons, `theme-color`, and the right contact details everywhere.
+
+**Hand-over to the client:** one page they keep: where the site is hosted and who owns that account, who pays each subscription and on which card (hosting, the domain, Apple's and Google's developer accounts, the signing certificate), where the app signing key or keystore is kept and backed up, who gets the monitoring alerts, the domain and the day it renews, how to change a text or a price, where the backups are, and who to call. Put the renewal in their calendar: a domain left to expire takes the site and the email with it.
 
 **Last:** run Audit mode on the release candidate.
 

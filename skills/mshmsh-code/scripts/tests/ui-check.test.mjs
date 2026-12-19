@@ -143,6 +143,22 @@ try {
     }
     check(!(result?.findings || []).some((f) => f.id === "overflow-mid"), "bad page: the banner that already fails at 320 px isn't reported again at the wider widths");
 
+    // A phone held sideways, the text spacing some readers set (WCAG 1.4.12), and 200% zoom (1.4.4).
+    const spacing = parse(await run([`${base}/spacing/index.html`, "--pages=1", ...common]), "spacing page");
+    if (spacing) {
+      const of = (id) => spacing.findings.filter((f) => f.id === id);
+      check(of("landscape").some((f) => f.level === "FAIL" && /844/.test(f.detail) && /hero/.test(f.detail)), `spacing page: the one-screen hero that cuts off its text on a phone held sideways is a FAIL naming it (${of("landscape")[0]?.detail ?? "none"})`);
+      check(!of("landscape").some((f) => /hours/.test(f.detail)), "spacing page: the hours card, which fits on a phone held sideways without the extra spacing, isn't named there (the spacing is taken off again)");
+      check(of("text-spacing").some((f) => f.level === "FAIL" && /1\.4\.12/.test(f.detail) && /hours/.test(f.detail)), `spacing page: the fixed-height card that hides text under the reader's spacing is a FAIL naming it (${of("text-spacing")[0]?.detail ?? "none"})`);
+      check(!of("text-spacing").some((f) => /hero/.test(f.detail)), "spacing page: the hero, which fits at 1280 x 800 with the spacing, isn't named for spacing");
+      check(!spacing.findings.some((f) => /ticker/.test(`${f.selector} ${f.detail}`)), "spacing page: the ticker, cut off on purpose in every view, isn't named");
+      check(!spacing.findings.some((f) => /\bku\b/.test(`${f.selector} ${f.detail}`)), "spacing page: the Sorani line isn't named, since letter spacing is left off Arabic-script text");
+      check(of("zoom-text").some((f) => f.level === "WARN" && /1\.4\.4/.test(f.detail) && /h1/.test(f.detail)), `spacing page: the heading sized by the screen width alone, which doesn't grow at 200% zoom, is a WARN (${of("zoom-text")[0]?.detail ?? "none"})`);
+      check(!of("zoom-text").some((f) => /\bp\b|hours/.test(f.detail)), "spacing page: text in rem, which grows with zoom, isn't named");
+      check(!of("zoom-text").some((f) => /fluid/.test(f.detail)), "spacing page: a clamp() with a rem part and ends within 2.5 times isn't named, since zooming further doubles it");
+      check(!of("zoom-text").some((f) => /deco/.test(f.detail)), "spacing page: decoration hidden from screen readers isn't named for zoom");
+    }
+
     // Test builds often check a page as a file: the light and dark passes must hold there too.
     const asFile = parse(await run([path.join(root, "dark", "index.html"), "--pages=1", ...common]), "dark page as a file");
     if (asFile) {

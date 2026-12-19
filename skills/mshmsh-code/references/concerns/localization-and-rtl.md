@@ -48,8 +48,9 @@ Agree these with the user (or their client) before the first screen, because eac
 
 - **Format with the platform's locale APIs,** never by hand: `Intl.NumberFormat` / `Intl.DateTimeFormat` in JS, `intl` in Dart, `NumberFormat`/`DateTimeFormatter` with a `Locale` in Java/Kotlin, `CultureInfo` in .NET, Babel or `locale`-aware libraries in Python, `NumberFormatter`/`IntlDateFormatter` in PHP.
 - **Pass an explicit locale fallback list and options,** so server and client output match: for example `['ckb', 'ar-IQ']`, `numberingSystem: 'latn'` or `'arab'` as agreed, and `timeZone: 'Asia/Baghdad'`. `ar-IQ` and `ckb` default to Arabic-Indic digits in JS, plain `ar` to Western digits; check what your runtime does.
-- **The locale code for Sorani is `ckb`.** It has Kurdish month names (December is «کانونی یەکەم» on Node 24) and Arabic-Indic digits. `ku` is Kurmanji in Latin letters: the wrong language and script for a Sorani app.
+- **The locale code for Sorani is `ckb`.** It has Kurdish month names (December is «کانونی یەکەم» on Node 24) and Arabic-Indic digits. `ku` is Kurmanji in Latin letters: the wrong language and script for a Sorani app. One exception: hreflang links take ISO 639-1 codes only, so there the Sorani page is `ku` (`../build/shipping.md` §7).
 - **Locale data varies by runtime.** Small or old runtimes (Hermes on low-end Android, embedded ICU builds, minimal Docker images) may lack `ckb` data and silently fall back. Check real output on the target device or server.
+- **Kurdish digits in columns:** Arabic-Indic digits (٠-٩) are proportional by default in Vazirmatn, Estedad, IBM Plex Sans Arabic and Zain (measured December 2026), so prices don't line up. `font-variant-numeric: tabular-nums` fixes Vazirmatn and Estedad. IBM Plex Sans Arabic and Zain have no tabular form for them, so their tables need another face for the numbers. Noto Sans Arabic, Noto Naskh Arabic, Noto Kufi Arabic, Amiri and Mada already give every digit one width.
 - **Create formatters once** (module level or cached), not inside loops or render functions.
 - **Time:**
   - Store instants in UTC, written by the server (`timestamptz` in Postgres); convert to the user's zone only for display.
@@ -57,7 +58,11 @@ Agree these with the user (or their client) before the first screen, because eac
   - Use IANA zone names (`Asia/Baghdad`), never fixed offsets, so daylight-saving rules elsewhere stay right.
   - Group reports by the business's local day, computed in the database or with a time-zone-aware library, not by the UTC date.
   - Never parse ambiguous strings (`03/04/2026`); exchange ISO 8601.
+  - A future appointment ("12 March at 09:00 in Erbil") is stored as its local date and time plus the IANA zone, and turned into an instant when needed: zone rules can change before the day comes. UTC is for what already happened.
+  - JavaScript's `Temporal` isn't in Safari or Node yet (December 2026): use `Date` with `Intl`, or a library, unless you load a polyfill.
 - **Sorting names** uses a locale-aware collator (`Intl.Collator(locale)`, ICU collation in the database), not code-point order.
+  - Test Kurdish order instead of trusting it. Measured on Node 24 (2026-12-19): `new Intl.Collator('ckb')` silently becomes `en-US`, and with `ku`, `ar` or `fa` the 33 Sorani letters came out right except ڕ, which landed after ز instead of after ر. Plain `.sort()` puts پ چ ژ ڤ ک گ ڵ ۆ ی ێ ە after و. Sort with a small table of Sorani letter ranks, and test it on all 33 letters.
+  - Count and cut text by what people see as letters, with `Intl.Segmenter` (every current browser since 2024), not `.length` or `slice`, which split an emoji or a letter from its mark.
 
 ## 4. Digits typed by users
 
@@ -100,6 +105,7 @@ Agree these with the user (or their client) before the first screen, because eac
   - Sorani next to uppercase Latin looks smaller at the same size: set the Arabic script about 2 pt larger (Apple's HIG).
   - How much larger depends on the Kurdish face far more than on the Latin one (measured on 2026-12-19, five Kurdish faces against six Latin ones): Noto Kufi Arabic needs about 1.0x, IBM Plex Sans Arabic 1.07 to 1.14x, Noto Sans Arabic 1.14 to 1.21x, Vazirmatn 1.18 to 1.25x and Noto Naskh Arabic 1.21 to 1.29x. Those are starting points between two pulls: the letter bodies (و ه م ص) need up to 1.55x to reach the Latin x-height, while the tall letters (ا ل ک) already reach the Latin capitals at the same size. Decide on the rendered page. Set it once with `size-adjust` on the Kurdish `@font-face`, scoped by its `unicode-range`, so every mixed line gets it; every current browser applies it (Safari since Safari 17).
   - Unicode isolates (U+2066-2069) in strings built in code.
+  - **Never leave Arabic-script text at `line-height: normal`.** It takes the font's own tall line, 2.11 em in Noto Sans Arabic and 1.90 em in Noto Kufi Arabic (measured December 2026), so buttons and table rows come out taller than the Latin ones. Set a unitless line height: about 1.6 for compact families (Mada, IBM Plex Sans Arabic, Estedad), 1.8 to 2.0 for Noto and Amiri where marks stack. Check it on the rendered page.
 - **Font subsetting:** one `@font-face` per script with `unicode-range`. Arabic needs at least U+0600-06FF, U+0750-077F, U+FB50-FDFF and U+FE70-FEFF. A Latin-only `unicode-range` copied from a tutorial sends Kurdish text to a fallback font.
 - **Locale in the URL** (`/ckb/...`) so shared links and caches carry it. Detect the language from `Accept-Language` / `navigator.languages`, never the IP. Mark brand names with `translate="no"`.
 - **Keyboard shortcuts:** with a Kurdish or Arabic layout active, `e.key` is an Arabic letter. Match on `e.code`.

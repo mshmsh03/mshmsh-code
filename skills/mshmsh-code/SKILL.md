@@ -145,6 +145,7 @@ Details: `references/build/decisions-and-problem-solving.md` §8-10; for bugs, `
 | Read | When |
 |---|---|
 | `references/platforms/web.md` | Any web UI, in any framework |
+| `references/platforms/web-parts.md` | A website's navigation, carousels, cards, dialogs, toasts, tooltips, accordions and the other parts of a page |
 | `references/platforms/web-scenes.md` | The client asks for the feel of award-winning sites ("Awwwards", "immersive", or they show you one): a moving first screen and sections that change with the scroll, or a 3D model of their product that turns as the page scrolls, with ready files in `assets/scenes/` |
 | `references/platforms/backend-and-apis.md` | Servers, APIs, databases, background jobs, Firebase/Supabase and other backend services |
 | `references/platforms/mobile.md` | iOS and Android: native, Flutter, React Native/Expo |
@@ -165,8 +166,9 @@ Version numbers, CVE floors and store deadlines in these files are snapshots (la
 **Scripts:**
 - `scripts/scan.sh`: the audit's first-pass lead finder for most languages. It masks secrets, scans the whole git history, and is read-only.
 - `scripts/guard-commands.mjs`: a Claude Code hook that blocks destructive commands, asks before production deploys and publishes, and asks before printing secret files. Setup is in `references/build/git-and-tooling.md` §3.
-- `scripts/ui-check.mjs`: presses every button of a local web app in headless Chrome or Edge, checks its links, walks it with Tab, and reports dead controls, broken links, keyboard and focus problems, console errors, sideways scrolling at 320 px and at the widths up to 1024, small targets, number fields that lose what people type, and accessibility with axe-core, in light mode and again in dark mode when the page has one. Node 22+, nothing to install (axe-core is fetched once and checked against its pinned hash). It presses buttons, so never point it at production; it refuses URLs that aren't local unless told.
-- `scripts/tests/`: `node scripts/tests/guard.test.mjs`, `bash scripts/tests/scan.test.sh` and `node scripts/tests/ui-check.test.mjs`. Run a script's tests after changing it.
+- `scripts/ui-check.mjs`: presses every button of a local web app in headless Chrome or Edge, checks its links, walks it with Tab, and reports dead controls, broken links, keyboard and focus problems, console errors, sideways scrolling at 320 px and at the widths up to 1024, text cut off on a phone held sideways or under WCAG's text spacing, text that can't reach twice its size at any zoom, small targets, number fields that lose what people type, and accessibility with axe-core, in light mode and again in dark mode when the page has one. Node 22+, nothing to install (axe-core is fetched once and checked against its pinned hash). It presses buttons, so never point it at production; it refuses URLs that aren't local unless told.
+- `scripts/site-check.mjs`: reads a built site's folder, no browser, and reports what every page and the site need before launch: charset and viewport, unique titles, canonical and `og:image` as full URLs, `lang` and `dir` (Kurdish and Arabic right to left), self-closed `<div/>`, a `noindex` left on, hreflang codes, icons, robots.txt and sitemap.xml. `node scripts/site-check.mjs dist`; exit 1 on a FAIL.
+- `scripts/tests/`: `node scripts/tests/guard.test.mjs`, `bash scripts/tests/scan.test.sh`, `node scripts/tests/ui-check.test.mjs` and `node scripts/tests/site-check.test.mjs`. Run a script's tests after changing it.
 
 **Related skills, when installed:** `interview-me` or `grill-me` (intent), `spec-driven-development`, `domain-modeling`, `doubt-driven-development`, `pre-mortem`, `tdd`; `impeccable` or `unslop-ui` for how a UI looks; `unslop-code`; `claude-api`; and official stack skills (Supabase, Expo, Vercel's React rules, Flutter) when the project uses that stack.
 
@@ -202,6 +204,7 @@ Before claiming done, fixed or passing, run the command that proves it, fresh an
 | The new test works | seen red without the fix, green with it |
 | It works | the running program exercised the way a user would: a browser or device driven and looked at, the CLI run on real input, the API called |
 | A screen works | each planned state seen once (a test or a screenshot), and every control does something the keyboard can reach: `scripts/ui-check.mjs` on the local web app with no FAIL left unexplained, or for Flutter the flow tests, the guideline tests and a keyboard-only run (`references/build/testing.md` §8), and on each platform it ships to, back, dialogs, safe areas and the keyboard behave the platform's way (`references/concerns/platform-conventions.md` §8); with smooth scrolling, a menu or dialogs, the scroll stays where it should under real wheel, Back and Esc (`references/build/testing.md` §8) |
+| A site is ready to launch | `scripts/site-check.mjs` on the built folder with no FAIL, and the launch checklist (`references/build/shipping.md` §7) |
 | A subagent says success | its diff read and its tests re-run |
 | Requirements met | checked line by line against the spec or plan |
 

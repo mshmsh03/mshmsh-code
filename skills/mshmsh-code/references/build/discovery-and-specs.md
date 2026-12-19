@@ -97,6 +97,7 @@ For "I want an app for X" with no shape yet:
 - Platforms that are required or forbidden; hardware that must work (printers, scanners, cameras, sensors).
 - Existing systems to integrate (accounting, payment gateways, ERPs, SMS providers, maps).
 - Rules to follow: tax and invoicing, data protection, store policies, industry rules.
+  - Data protection depends on where the customers are. No general data-protection law was found in force for Iraq or the Kurdistan Region (December 2026). Selling to people in the EU brings in GDPR (Article 3(2)) even for a business outside it, often with an EU representative (Article 27). Write it in the spec, collect the least, give a deletion path, and tell the client to ask a lawyer: the skill gives no legal advice.
 - Who maintains it after launch, and how much they know.
 
 **Operations**
