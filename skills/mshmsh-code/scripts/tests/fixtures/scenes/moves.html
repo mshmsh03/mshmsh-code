@@ -16,7 +16,7 @@
   :focus-visible { outline: 2px solid #e9b44c; outline-offset: 4px; }
   .skip { position: fixed; top: 8px; left: 8px; z-index: 5; padding: 12px 16px; background: #f2efe8; color: #101418; transform: translateY(-300%); }
   .skip:focus { transform: none; }
-  h1, h2, .line { font-size: clamp(2.5rem, 9vw, 8rem); line-height: .9; }
+  h1, h2, .line { font-size: clamp(3rem, 2rem + 6vw, 7rem); line-height: .9; }
   .opening .stage { display: grid; align-content: end; padding: 2rem; }
   .opening figure { position: absolute; inset: 0; }
   .opening h1 { position: relative; }
@@ -64,7 +64,7 @@
     <figure data-scene="cross" data-frame data-reveal="wipe"><img alt="" width="400" height="500" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 5'%3E%3Crect width='4' height='5' fill='%237a1f1f'/%3E%3C/svg%3E"></figure>
     <div data-scene="cross"><p data-lift>Baked at four in the morning</p></div>
   </section>
-  <section class="closing" data-scene="arrive"><p class="word" data-fit>Open every morning</p></section>
+  <section class="closing" data-scene="arrive"><p class="word" data-fit aria-hidden="true">Open every morning</p></section>
 </main>
 <script>
   // The page checks itself: ui-check reports a console error as a FAIL, which fails scenes.test.mjs.

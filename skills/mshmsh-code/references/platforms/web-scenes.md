@@ -278,6 +278,7 @@ body { background: var(--ground); color: var(--text); transition: background-col
 - `scenes.js` sets the size, measuring up to three times, so a font with an optical-size axis fits too. The size in the page's CSS is what shows without the script, so still write it with `clamp()`.
 - For a name or up to about four words. One on a page, usually the last thing on it.
 - When it repeats a name the page has already said, hide it from screen readers as above.
+- Its size comes from the width, so it doesn't follow zoom (WCAG 1.4.4). Use it for words the page also says in ordinary text, hidden from screen readers; `ui-check` skips text hidden that way.
 - Give it `line-height: .8` to `.9` and room below for the tails of g, j and p.
 
 **Type at scene size.** On 75 winners whose biggest type could be read, it was regular or medium weight on 43 and bold or heavier on 25, with a median line height of 0.96. Set type above a tenth of the screen's width at 400 or 500 with `line-height: .9` to `1`, and go heavier only when the look the client picked is a heavy one. Load the display cut (`web.md` §8, the font's axes): a text cut blown up to 200 px comes out blunt at any weight.
@@ -348,7 +349,7 @@ path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round;
 - Text over a picture or a film sits on a scrim or a solid plate, checked on the brightest part.
 - With scripts blocked the page still reads from top to bottom.
 - The page's own elements animate only `transform` and `opacity`.
-- No sideways scroll at 320 px. Big type uses `clamp()` with a `vw` middle value.
+- No sideways scroll at 320 px. Big type uses `clamp()` with a rem part in its middle value and ends within 2.5 times of each other (`clamp(3rem, 2rem + 6vw, 7rem)`), so zoom can still double it (`web.md` §6). `vw` alone doesn't follow zoom.
 - The opening name may be larger on a phone than `visual-design-and-ux-writing.md` §10 gives for a headline. Keep it to two lines and inside the screen at 320 px.
 - The skip link, visible focus and one `h1` stay.
 

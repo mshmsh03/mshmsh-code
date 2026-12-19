@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nan u Chai: opening hours</title>
+<!-- Test page for ui-check.mjs. Three planted faults, each fine at the usual widths:
+     the hero is exactly one screen tall and hides what doesn't fit, so a phone held sideways
+     (844 x 390) cuts off its last lines; the hours card has a fixed height, so the text spacing
+     some readers need (WCAG 1.4.12) pushes its last line out of sight; the heading is sized by
+     the screen's width alone (9vw), so at 200% zoom it doesn't grow (WCAG 1.4.4). A guard: the
+     Sorani line's box is its own width plus 0.4 em, room for WCAG's word spacing but not for
+     letter spacing, which WCAG leaves off Arabic-script text; it must not be reported. Another:
+     the ticker is cut off on purpose in every view, so it must not be reported either. And two
+     for zoom: the h2's clamp() has a rem part and ends within 2.5 times, so zooming past 200%
+     doubles it; the big name is decoration hidden from screen readers. Neither is reported. -->
+<style>
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #1a1a1a; background: #fff; }
+  .hero { height: 100vh; overflow: hidden; padding: 24px; box-sizing: border-box; }
+  .hero h1 { font-size: 9vw; line-height: 1.1; margin: 0 0 16px; }
+  .hero p { margin: 0 0 12px; max-width: 40rem; }
+  .hours { height: 4em; overflow: hidden; border: 1px solid #767676; padding: 0 12px; margin: 24px; }
+  .hours p { margin: 0; }
+  .fluid { font-size: clamp(2rem, 1rem + 4vw, 5rem); margin: 0 24px; }
+  .deco { font-size: 9vw; margin: 0 24px; }
+  .ticker { white-space: nowrap; overflow: hidden; width: 12ch; margin: 0 24px; }
+  .ku { display: inline-block; white-space: nowrap; overflow: hidden; margin: 0 24px; }
+</style>
+</head>
+<body>
+<main>
+  <section class="hero">
+    <h1>Bread at six</h1>
+    <p>Samun from the clay oven, every morning.</p>
+    <p>Nani tanur until noon, kleicha all day.</p>
+    <p>Tea is free with every loaf before eight.</p>
+    <p>Find us on Salim Street, next to the old cinema.</p>
+    <p>Orders for weddings need two days.</p>
+    <p>We bake with flour from Shahrazur.</p>
+    <p>Cash and FIB both work at the till.</p>
+    <p>Parking is behind the bakery.</p>
+  </section>
+  <div class="hours">
+    <p>Saturday to Thursday: six in the morning to nine at night.</p>
+    <p>Friday: closed.</p>
+  </div>
+  <h2 class="fluid">Fresh every hour</h2>
+  <p class="deco" aria-hidden="true">NANUCHAI</p>
+  <p class="ticker">Fresh samun now, fresh nani tanur at ten, kleicha at noon, tea all day long</p>
+  <p lang="ckb" dir="rtl" class="ku" id="ku">نانی تەنوور هەتا نیوەڕۆ</p>
+</main>
+<script>
+  // The line's own width plus 0.4 em, measured here so it holds in any Arabic font.
+  const ku = document.getElementById("ku");
+  ku.style.width = `${ku.scrollWidth + 0.4 * parseFloat(getComputedStyle(ku).fontSize)}px`;
+</script>
+</body>
+</html>

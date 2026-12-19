@@ -34,7 +34,7 @@ Read this when writing or reviewing tests, in any language. SKILL.md "Build test
   - **Integration tests** against real local stand-ins (a database in a container or in memory, the Firebase emulator, local Supabase, a local queue) for persistence, permissions and API behaviour.
   - **Component tests** (widget, component or view tests) for form, empty, loading and error states (§8).
   - **E2E tests** only for the critical journeys (sign-in, checkout, sync, payment, the CLI's main command). One journey per test, broken into named steps.
-- A rough mix is ~80% unit, ~15% integration, ~5% E2E. Unit tests run in under ~50 ms each, and the unit suite in under ~30 s. Slow suites stop being run.
+- The mix follows where the risk is. For an app with real logic (a till's totals, sync, a scheduler), a pyramid: mostly unit tests, about 80% unit, 15% integration and 5% E2E as a first guess (Google's web.dev advises the pyramid for small apps built by developers alone). For a thin app on Supabase or Firebase, most of the risk is in the access rules and policies, so most tests are integration tests against the emulator or local Supabase: the trophy (Kent C. Dodds), with every rule tested from two accounts. Unit tests run in under ~50 ms each, and the unit suite in under ~30 s. Slow suites stop being run.
 - Agree with the user which boundaries get tests, with one line each on what that catches and misses, so effort goes to the paths that hurt first: money, permissions, data integrity, sync and migrations.
 - Coverage shows gaps; it isn't a goal. A modest CI floor is fine (~80% on changed lines). Chasing 100% produces tests that assert nothing.
 
@@ -68,6 +68,9 @@ Read this when writing or reviewing tests, in any language. SKILL.md "Build test
   - missing validation for 0, empty, null, unauthorized or malformed input
 
   If a mutant stays green, a test is missing. Mutate only after committing the green state, then `git restore <file>`; restoring an uncommitted file discards the new code.
+- **A mutation tool for the core:** the hand check fits one new test file. For the folder that holds money, permissions or sync, run a tool once before a release: StrykerJS (JS and TS), Stryker.NET, PIT (Java), mutmut (Python), cargo-mutants (Rust). It is slow, so point it at that folder only. A 90% line coverage with a low mutation score means tests that run the code without checking it.
+- **Property tests where examples miss cases:** money, dates, digits and sync. State a rule that holds for any input and let fast-check (JS and TS) or Hypothesis (Python) try hundreds of inputs and shrink a failure to the smallest one: "the parts of a split bill add up to the total", "formatting then parsing an amount gives it back" (with ١٬٢٣٤٫٥٠ among the inputs).
+- **A load check before launch:** a k6 script with thresholds (error rate under 1%, p95 under a target agreed with the client) or one `autocannon` command against local or staging, with realistic data and the real number of users (a shop's tills are 5 to 30, not 5,000). It finds the connection pool, the slow query or the free tier's limit before customers do. Never against production.
 - Hard to test means hard to use. If you have to mock everything, the code is too coupled (pass dependencies in). If setup is huge, the interface is too big.
 
 ## 4. Mocks and test doubles
@@ -122,7 +125,7 @@ Read this when writing or reviewing tests, in any language. SKILL.md "Build test
   - A request that never answers (the app must time out on its own).
   - `route.abort()` and offline, then recovery.
   - Assert the skeleton, empty state, retry button and server-side validation messages.
-- **Double-submit test:** tap "Complete sale", "Pay" or "Submit" five times quickly. Expect one record, one request, and the button disabled while pending.
+- **Double-submit test:** tap "Complete sale", "Pay" or "Submit" five times quickly. Expect one record, one request, and the button marked busy while pending (`aria-disabled`, `../platforms/web.md` §1).
 - **Console errors fail the test.** Add an automatic fixture that fails on `console.error` or `pageerror` (with a small allowlist), and catch hydration warnings in Next.js.
 - **RTL:**
   - Run a test project in `ar`/`ckb` that asserts `dir="rtl"`.
@@ -133,7 +136,7 @@ Read this when writing or reviewing tests, in any language. SKILL.md "Build test
 - **Numeric input:** test Eastern Arabic (٠-٩) and Persian (۰-۹) digits, Arabic decimal and thousands separators, and mixed-direction strings like `محمد (m@x.com)`. Normalise digits at the input boundary.
 - **Goldens / screenshots:**
   - Load the real Arabic-script fonts in Flutter tests, because unregistered fonts render as boxes.
-  - Generate baselines on one OS, mask changing regions and disable animations.
+  - Generate baselines on the same OS and image that CI runs (in the CI job, or in Playwright's Docker image): fonts render differently on Windows, so a baseline made on a Windows laptop fails on the Linux runner. Mask changing regions and disable animations.
   - Cover 5-10 key screens and review diffs before updating baselines.
 - **On-device flows:** Flutter `integration_test`, or Maestro for Flutter and React Native, under the same rules (no sleeps, seeded data, one journey per test).
 - When an agent drives the running app to check something:

@@ -1,6 +1,6 @@
 # Web: any framework, UI details, accessibility, performance
 
-Read this when building any web UI: content sites, web apps, dashboards, admin tools. SKILL.md has the short version. The look and the words on screen are in `../concerns/visual-design-and-ux-writing.md`; this file is about correctness and the small details. Right-to-left layout, Kurdish and Arabic text, digits and locale formatting are in `../concerns/localization-and-rtl.md`.
+Read this when building any web UI: content sites, web apps, dashboards, admin tools. SKILL.md has the short version. The look and the words on screen are in `../concerns/visual-design-and-ux-writing.md`; this file is about correctness and the small details. Right-to-left layout, Kurdish and Arabic text, digits and locale formatting are in `../concerns/localization-and-rtl.md`. Navigation, carousels, cards, dialogs, toasts and the other parts of a page are in `web-parts.md`.
 
 Sections 1-8, 11-12 and 14 hold for every framework. Section 9 is React, section 10 is Next.js, and section 13 covers other frameworks and server-rendered apps.
 
@@ -30,7 +30,11 @@ Sections 1-8, 11-12 and 14 hold for every framework. Section 9 is React, section
   - `spellCheck={false}` and `autoCapitalize="none"` on email, username and code fields; `enterKeyHint` for the mobile Enter key.
 - **Never block paste or typing.** Never disable zoom; keep input text ≥16 px so iOS doesn't zoom in.
 - **A number that isn't a count gets no `type="number"`:** a phone, a price, a code or an ID. There a value with + or spaces becomes empty, a leading 0 can go, and the mouse wheel changes the value while the field has focus. Use `type="tel"` for a phone, and `type="text"` with `inputmode="numeric"` (whole numbers) or `inputmode="decimal"` for the rest, then convert Kurdish and Arabic digits yourself (`../concerns/localization-and-rtl.md` §4). `type="number"` is for small counts with steppers. `ui-check` fails a phone or a code in a number field.
-- **Submit:** keep the button enabled until the request starts, then disable it, show a spinner and keep the label. Send an idempotency key so a double click can't create two orders.
+- **Submit:**
+  - Keep the button enabled before sending: check on press and focus the first problem, rather than a greyed-out button nobody can explain.
+  - While the request runs, keep the button where focus can stay on it: `aria-disabled="true"` and `aria-busy="true"` instead of `disabled` (a disabled button can drop keyboard focus), ignore repeat presses in the handler, keep the label, and put "Saving…" in the page's `role="status"` region.
+  - Send an idempotency key anyway: it is what really stops a double click from making two orders.
+  - A button that doesn't submit gets `type="button"`; inside a form the default is submit.
 - **Errors:**
   - Show the error next to its field, saying how to fix it.
   - Set `aria-invalid="true"` and link the message with `aria-describedby`.
@@ -40,7 +44,8 @@ Sections 1-8, 11-12 and 14 hold for every framework. Section 9 is React, section
 - **Other details:**
   - Enter submits single-field forms; Ctrl/⌘+Enter submits a textarea.
   - Trim values (text-expansion tools add trailing spaces).
-  - Warn before leaving with unsaved changes.
+  - A long form keeps a draft: save the fields to `sessionStorage` as people type, restore them after a reload, and clear it on success. Never passwords, card numbers or tokens.
+  - Warn before leaving only while there are unsaved changes: add the `beforeunload` listener when the form changes and remove it after saving. Never use `unload`: it stops the browser keeping the page for Back.
   - Don't make users re-type what they already gave (WCAG 2.2: 3.3.7).
   - Login allows paste and password managers, with the right `autocomplete`, and has no puzzle CAPTCHA without another way in (3.3.8). A code split into one box per digit takes a pasted code whole.
 - **Big forms:** use uncontrolled inputs (`defaultValue` + `FormData`, or react-hook-form) so each keystroke doesn't re-render the whole form.
@@ -70,6 +75,8 @@ Every screen that loads data has **loading, empty, error and success** states, d
   - Skeletons copy the final layout's dimensions (or they cause layout shift) and carry `aria-busy="true"`.
   - Show them only after ~150-300 ms and keep them up for at least ~300-500 ms, so they don't flicker.
   - Progress labels end with `…` ("Saving…").
+- **What to show depends on how long the wait is** (NN/g's response-time limits): under 0.1 s nothing but the press state; up to 1 s a small sign in place (the button's busy state); 1-10 s a spinner with words ("Loading orders…"); past 10 s a percentage or the steps done, and a Cancel.
+- **Every request has a timeout.** `fetch` waits forever by default. `fetch(url, { signal: AbortSignal.any([AbortSignal.timeout(15000), controller.signal]) })` gives up after 15 s or when the person cancels (both work in every current browser). Then show the error state with Retry.
 - **Empty:** explain why it's empty and offer the main action ("No products yet. Add your first product").
 - **Error:** say what failed, how to fix it, and offer retry. No dead ends, no raw `error.message`, no apologies.
 - **Optimistic updates:** apply the change, reconcile with the server, and on failure roll back with an error or offer Undo. In TanStack Query: `cancelQueries`, snapshot, `setQueryData`, restore in `onError`, `invalidateQueries` in `onSettled`.
@@ -87,6 +94,8 @@ Every screen that loads data has **loading, empty, error and success** states, d
   - Put `overscroll-behavior: contain` on sheets and drawers.
 - **Drag and swipe** actions also work by tap and keyboard (e.g. move up/down buttons).
 - **Hover content** can be dismissed with Esc and hovered itself. Nothing essential lives only in a tooltip, since touch has no hover.
+- **Hover effects only where a pointer hovers:** put `:hover` styles inside `@media (hover: hover)`, or a tap on a phone leaves the card stuck in its hover look. Every control still gets a press state (`:active`) that shows within 0.1 s.
+- **Responsive method:** build mobile-first (the phone CSS first, then `min-width` media queries), and put breakpoints where the content breaks, not at device widths: widen the window until a line runs too long or a row cramps, and break there. A part that sits in columns of different widths uses container queries (`container-type: inline-size` and `@container`), so a card follows its column, not the window. Grids that need no breakpoint: `grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr))`.
 - **Mobile viewport:**
   - Full-height sections use `100dvh`/`svh` (`h-dvh`), not `100vh`/`h-screen`, which sits under the mobile toolbar.
   - `env(safe-area-inset-*)` needs `viewport-fit=cover`.
@@ -167,6 +176,9 @@ Every screen that loads data has **loading, empty, error and success** states, d
   - 3:1 for large text, meaning ≥24 px regular or ≥18.66 px bold (not "18 px", as some guides say).
   - 3:1 for icons, input borders and focus rings.
 - **Reflow and zoom:** content reflows at 320 px wide with no horizontal scroll and works at 200% zoom. Don't use fixed heights on text containers.
+  - **Fluid type still grows at 200% zoom (WCAG 1.4.4).** Write the middle of `clamp()` as `rem + vw` (`clamp(2.5rem, 1.5rem + 4vw, 6rem)`), never `vw` alone, which zoom doesn't change, and keep the largest size within about 2.5 times the smallest (OddBird's working rule, 2025), so zooming up to the browser's 500% can still double it. A 20vw award-site headline needs a rem part or a larger floor.
+  - **Text spacing (WCAG 1.4.12):** text still fits when someone sets line height 1.5, paragraph spacing 2 em, letter spacing 0.12 em and word spacing 0.16 em. Boxes with a set height and `overflow: hidden` are what break.
+  - `ui-check` tests both, and a phone held sideways (844 × 390), where a `height: 100vh` hero cuts off its own text: use `min-height: 100svh`.
 - **Images:** `alt` on every image, and `alt=""` when decorative or already named by adjacent text.
 - **Consistency:** help (the WhatsApp button, the phone number) stays in the same place on every page.
 - **Static checks:** `eslint-plugin-jsx-a11y` (recommended config). The basics checklist:
@@ -175,6 +187,8 @@ Every screen that loads data has **loading, empty, error and success** states, d
   - `<html lang dir>` and a `<title>`
   - `alt` on every `<img>`
   - no `http://` URLs
+- **Valid HTML and landmarks:** the browser quietly repairs mistakes that then break the layout and screen readers: `<div/>` from JSX habit (only void elements such as `<img>` close themselves), a `<div>` inside a `<p>`, a button inside a link, duplicate `id`s. Run `npx html-validate` on the built pages (MIT, runs in Node and CI) or the W3C Nu validator. One `<header>`, a `<nav>` with an `aria-label` when there are two, one `<main>`, one `<footer>`: every piece of content sits inside a landmark.
+- **The built folder:** `scripts/site-check.mjs <folder>` reads every page without a browser: charset, viewport, titles, canonical, absolute `og:image`, `lang` and `dir`, self-closed tags, hreflang codes, robots.txt and sitemap.xml (`../build/shipping.md` §7).
 - **Runtime checks:**
   - This skill's `scripts/ui-check.mjs` on the local app: every button pressed, links checked, a Tab walk with focus visibility, overflow at 320 px and at the widths up to 1024, target sizes, number fields, and axe-core in light and dark mode (it fetches axe once when the project has none) (`../build/testing.md` §8).
   - axe in the E2E tests (`@axe-core/playwright`), then Lighthouse.
@@ -224,9 +238,11 @@ Real-user INP and LCP exist on iPhones only from Safari 26.2 (December 2025). Fi
   - Size files to rendered width × device pixel ratio, with a correct `sizes`; a wrong `sizes` downloads huge files. Lazy images still need a real `sizes`: `sizes="auto"` doesn't work in Safari.
   - width/height on every `<img>` and every art-directed `<source>`.
   - `loading="lazy" decoding="async"` on everything except the LCP image.
-  - Google Maps, YouTube and chat widgets sit behind a static facade or a lazy iframe.
+  - Google Maps, YouTube and chat widgets sit behind a static facade or a lazy iframe. Every `<iframe>` gets a `title` (its accessible name), `loading="lazy"`, `referrerpolicy="strict-origin-when-cross-origin"` and a `sandbox` that allows only what it needs. YouTube embeds use `youtube-nocookie.com`, which sets no cookie until play.
+- **SVG:** inline the icons with `fill="currentColor"`, so they take the text colour and dark mode. An icon that means something gets `role="img"` and an `aria-label`, a decorative one `aria-hidden="true"`. Show a large illustration with `<img>`. An SVG someone uploads can carry script: show it through `<img>` only, or clean it with DOMPurify's SVG profile before inlining it.
 - **Fonts:**
-  - WOFF2, self-hosted, at most 2 families × 2-3 weights, or one variable font.
+  - WOFF2, self-hosted, at most 2 families × 2-3 weights, or one variable font. Self-hosting is the default: a Munich court fined a site in 2022 for loading Google Fonts, which sent each visitor's IP address to Google without consent. Ask whether the client has visitors in the EU; if a font CDN is still wanted, Bunny Fonts copies the Google Fonts API from an EU company and keeps no logs (change the host name).
+  - For one weight, a static file is smaller than the variable one (Arabic-script subsets at weight 400: Mada 11 KB, Vazirmatn 21 KB, Noto Sans Arabic 48 KB, Amiri 106 KB).
   - **Kurdish and Arabic fonts weigh more.** The Arabic-script subset as Google Fonts serves it (measured December 2026): Noto Sans Arabic variable 162 KB (one weight: 48 KB), Noto Kufi Arabic variable 121 KB, Noto Naskh Arabic 92 KB, Vazirmatn variable 45 KB, IBM Plex Sans Arabic 42 KB a weight. Give the Arabic script its own budget next to the Latin one, or choose one weight or a lighter family.
   - **Self-hosting a Kurdish or Arabic font** from its full file: cut it down to the letters the site uses with fontTools (`pip install fonttools brotli`):
     `pyftsubset Font.ttf --unicodes="U+0000-00FF,U+0600-06FF,U+200C-200F,U+2010-2027,U+2066-2069" --flavor=woff2 --output-file=font-ckb.woff2`
@@ -301,6 +317,7 @@ Real-user INP and LCP exist on iPhones only from Safari 26.2 (December 2025). Fi
 - **Field data:** CrUX is the p75 over 28 days, and small sites often have none; report "unavailable", not "passing". For real-user numbers, send `web-vitals` `onLCP/onINP/onCLS` via `sendBeacon`, grouped by route, with no personal data.
 - **Changing things:** change one thing per measurement and revert changes whose gain is inside run-to-run noise. Guard budgets with Lighthouse CI.
 - **Verdict:** report an already-fast page as fine. Don't invent work.
+- **What the Lighthouse score weighs** (Lighthouse 13): TBT 30, LCP 25, CLS 25, FCP 10, Speed Index 10. INP isn't in the score: TBT stands in for it in the lab, so a page can score 100 and still answer taps slowly for real people. The phone run emulates a 412 px screen at device pixel ratio 1.75 on a slowed CPU. Say which tool measured what, and write "field data: none" when CrUX has nothing for the page (it needs enough real Chrome visitors).
 
 ## 13. Other frameworks and server-rendered apps
 

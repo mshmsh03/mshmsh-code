@@ -18,6 +18,7 @@ jobs:
         run: |
           node --check skills/mshmsh-code/scripts/guard-commands.mjs
           node --check skills/mshmsh-code/scripts/ui-check.mjs
+          node --check skills/mshmsh-code/scripts/site-check.mjs
           node --check skills/mshmsh-code/assets/scenes/scenes.js
           node --check skills/mshmsh-code/assets/scenes/world.js
           node --check skills/mshmsh-code/scripts/world-stills.mjs
@@ -30,6 +31,8 @@ jobs:
         run: bash skills/mshmsh-code/scripts/tests/scan.test.sh
       - name: Guide tests (facts the guides must keep, with their dates)
         run: node skills/mshmsh-code/scripts/tests/guides.test.mjs
+      - name: Site check tests (a built folder, no browser)
+        run: node skills/mshmsh-code/scripts/tests/site-check.test.mjs
       - name: UI check tests (headless Chrome, which the runner has; axe-core fetched from jsDelivr)
         run: node skills/mshmsh-code/scripts/tests/ui-check.test.mjs
         env:

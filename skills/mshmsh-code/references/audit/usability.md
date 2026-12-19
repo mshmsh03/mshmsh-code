@@ -72,7 +72,7 @@ After the tasks, go through the main screens once with Nielsen's ten usability h
 
 Report only what you can point to on a screen or in the code. A heuristic with nothing found gets no row.
 
-**Then score it.** Give each heuristic 0 to 4, so the owner has a number to track from one audit to the next:
+**Then score it.** Give each heuristic 0 to 4, so the owner has a number to track from one audit to the next. The score is this skill's own scale, not an NN/g measure: never present it as a standard.
 - 0: it blocks people. 2: people manage, with errors or delay. 4: genuinely excellent.
 - Most real software lands between 20 and 32 of 40.
 - Bands: 36 to 40 excellent, 28 to 35 good, 20 to 27 acceptable, 12 to 19 poor, 0 to 11 critical.
@@ -111,4 +111,6 @@ This walk is an expert's prediction, not evidence from users. It finds most of t
 - Five people from the real audience, one at a time, 20-30 minutes each.
 - Give each the same 3-5 tasks from §2, written as goals, not instructions: "Sell two waters and a sandwich, paid in cash," not "Tap Drinks, then Water."
 - Ask them to think aloud. Don't help, don't explain, and don't defend the design. Note where they hesitate, go wrong or give up.
-- Afterwards, fix the problems that more than one person hit, then test again with new people.
+- Afterwards, fix the problems that more than one person hit, then run a second round with 3 to 5 new people. Five people find most problems on average, not every time: in Faulkner's 2003 study, single groups of five found anywhere from 55% to nearly 100% of the problems.
+- Each kind of user (customers, staff, the owner) gets its own few people. A Kurdish product is tested in Kurdish, by people who read it every day.
+- Test early, on a plain build: a flow is cheaper to change before the polish.

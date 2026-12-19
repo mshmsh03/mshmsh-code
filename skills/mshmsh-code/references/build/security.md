@@ -19,6 +19,10 @@ Read this when touching auth, access rules, secrets, input handling, dependencie
 
 ---
 
+**A named target.** Write the security level into the spec so "secure" means something checkable: OWASP ASVS 5.0 (May 2025) level 2 for anything with accounts, personal data or payments, level 1 for a simple site with nothing sensitive. Audit findings name their OWASP Top 10:2025 category: A01 Broken Access Control, A02 Security Misconfiguration, A03 Software Supply Chain Failures, A04 Cryptographic Failures, A05 Injection, A06 Insecure Design, A07 Authentication Failures, A08 Software or Data Integrity Failures, A09 Security Logging and Alerting Failures, A10 Mishandling of Exceptional Conditions.
+
+**Fail closed (A10).** AI-written code often fails open: it catches an error and carries on. A permission check that throws (the database is down, a field is missing) denies; it never falls through to returning the data. Test it: stop the local database and call the endpoint; expect a 5xx and no data.
+
 ## 1. Secrets
 
 - **Server-side only.** API keys, service-role keys, payment secret keys, SMTP/SMS credentials, signing keys and database URLs live in server env vars or a secret manager (the platform's secret store, Vault, a cloud secret manager, Doppler, 1Password).
@@ -46,6 +50,8 @@ Read this when touching auth, access rules, secrets, input handling, dependencie
 - **Native and desktop apps signing in through a provider** use OAuth 2.0 / OIDC with PKCE in the system browser, never an embedded web view collecting passwords.
 - **Machine clients** (scripts, partner integrations) get scoped, revocable API tokens stored hashed on the server, never a user's password or a shared static key.
 - **Admins and staff with powerful roles** get multi-factor authentication.
+- **Passkeys fit the owner on their own phone, not a shared till.** A passkey belongs to one person's synced device; a shop where three cashiers share two tablets needs a PIN or password per cashier, with MFA or a passkey for the owner and a written recovery path.
+- **Your own password hashing** (only when no provider fits): Argon2id with at least 19 MiB of memory, 2 iterations and 1 lane (m=19456, t=2, p=1), as OWASP's cheat sheet gives it; scrypt with N=2^17, r=8, p=1 if Argon2id isn't available; bcrypt only in old systems, cost 10 or more, and it reads only the first 72 bytes of a password. Password rules follow NIST SP 800-63B-4 (July 2025): at least 15 characters for a password used alone (8 with a second factor), no rules about which kinds of characters, no forced periodic change, and a check against a list of known-breached passwords. Time one hash on the client's server and write it down.
 - **Web sessions:** `HttpOnly; Secure; SameSite=Lax` cookies with a bounded lifetime. Don't put tokens in `localStorage`.
 - **Mobile and desktop:** let the SDK manage the session, and keep any extra tokens or PINs in the OS's secure storage (`../platforms/mobile.md` §2, `../platforms/desktop.md` §2).
 - **Staff-only apps** (a shop's POS) disable public sign-up. With Firebase, the public API key lets anyone create an account through the Auth REST API, so "signed in" must never mean "allowed".
@@ -150,7 +156,7 @@ Put steps 1-3 in one shared helper (`requireUser()`, `requireShopMember(shopId)`
 - **Templates:** never render user input *as* a template (server-side template injection in Jinja, Twig, ERB, Freemarker and others); pass it as data.
 - **Deserialization:** never deserialize untrusted data with formats that can create arbitrary objects: Python `pickle` and `yaml.load` (use `yaml.safe_load`), Java `ObjectInputStream`, .NET `BinaryFormatter`, PHP `unserialize`, Ruby `Marshal.load` and unsafe YAML loading. Use JSON with a schema.
 - **XML:** disable external entities and DTDs in XML parsers (XXE).
-- **Regular expressions on user input:** avoid nested quantifiers that backtrack catastrophically (ReDoS), or use a linear-time engine (RE2), and cap input length.
+- **Regular expressions on user input:** avoid nested quantifiers that backtrack catastrophically (ReDoS), or use a linear-time engine (RE2), and cap input length before the regex runs. Measured on Node 24 (2026-12-19): `^(\p{L}+\s?)*$` with the `u` flag took 10 seconds on 27 Kurdish letters followed by `!`, and each two more letters multiply that by four; a request timeout doesn't stop it, since the regex blocks the whole process. Test every validator with `'ڕۆژ'.repeat(9) + '!'`: it must answer within milliseconds.
 - **Links:** user-supplied URLs get a scheme check (`https:` only) before going into `href`/`src`.
 - **Redirects:** allow only relative paths starting with a single `/`, or allowlisted hosts.
 - **Server-side fetches of user URLs** (SSRF): use a host allowlist, https only, block private and link-local IPs, and `redirect: 'error'`.
@@ -202,6 +208,7 @@ The Stripe specifics below translate to whichever gateway you use.
   - Parse structured output against a schema before acting on it.
   - Never pass it to `eval`, SQL, a shell, file paths or `innerHTML`.
 - **Tools that write data, send messages or spend money** need an explicit human confirmation step.
+- **The lethal trifecta** (Simon Willison, 2025): an agent that has private data, reads untrusted content (a customer's message, a web page, an email) and can send data out can be talked into leaking it. Remove one of the three; the easiest is the way out (no links, no email, no web requests from that agent).
 - **Keep sensitive context out of prompts:** no secrets, other tenants' data or more personal data than needed. Assume the system prompt will leak.
 - **Retrieval (RAG):** partition retrieval by tenant (RLS on the vector table) and sanitize documents before indexing.
 - **Building on Claude:** use the `claude-api` skill for current model IDs, prompt caching and tool use.
@@ -210,7 +217,7 @@ The Stripe specifics below translate to whichever gateway you use.
 ## 11. Web hardening
 
 - **Headers:**
-  - CSP starting from `default-src 'self'`, with no `unsafe-inline`/`unsafe-eval` in `script-src` if you can avoid it.
+  - CSP starting from `default-src 'self'`, with no `unsafe-inline`/`unsafe-eval` in `script-src` if you can avoid it. An app with inline scripts uses a strict CSP instead: `script-src 'nonce-{random per response}' 'strict-dynamic'`, or hashes on a static site. web.dev finds host allowlists can be bypassed in most configurations.
   - HSTS, `X-Content-Type-Options: nosniff` and `frame-ancestors 'none'`.
   - `Referrer-Policy: strict-origin-when-cross-origin` and a `Permissions-Policy`.
 

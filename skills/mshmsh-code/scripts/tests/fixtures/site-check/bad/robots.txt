@@ -1,0 +1,3 @@
+User-agent: *
+Disallow: /
+Sitemap: https://nanuchai.example/sitemap.xml

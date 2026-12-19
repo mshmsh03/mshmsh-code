@@ -76,6 +76,18 @@ These are starting candidates, not answers. Offer the 2-3 that fit the inputs, w
 | **Browser extension** | WebExtensions (Manifest V3), optionally a framework such as WXT | One codebase for Chromium browsers and Firefox |
 | **Library or package** | The ecosystem's standard layout and tooling | Follow the registry's conventions; minimal dependencies |
 
+**How a web project renders:**
+- Public content (a company site, a menu, a blog): static pages, with islands (Astro, or a few scripts in plain HTML) for the parts that move. Fast, cheap, and nothing to hack.
+- An app behind a login (a dashboard, an admin): a single-page app is fine; search engines never see it.
+- Pages that differ per visitor and must be found or shared (a shop's stock, a listings site): SSR, rendering on the server for each request, or static pages rebuilt when the data changes.
+- A small site with no logic gets no build step: plain HTML, CSS and a little JavaScript, checked in the editor with `// @ts-check` and JSDoc comments instead of compiling TypeScript.
+
+**When the client edits the site themselves:**
+- A few changes a year: they send the change and you make it. No CMS.
+- Regular edits on a static site: a git-based CMS such as Decap or Sveltia (MIT, free; each save is a commit, and Decap's GitHub login needs an OAuth server, which Netlify provides) or Pages CMS. Count the builds each save starts against the host's monthly limit.
+- Many editors, drafts and roles: a headless CMS such as Payload (MIT, self-hosted), TinaCMS or Keystatic.
+- A rich-text editor in your own admin: Tiptap (MIT core), Lexical, ProseMirror, Trix (MIT) or Quill (BSD) are free for closed projects. TinyMCE and CKEditor 5 are GPL or a paid licence, so a closed client project needs the paid one. Give each text block `dir="auto"` so Kurdish and English paragraphs each run the right way.
+
 ## 5. Languages
 
 - **The language the user already knows is the default** unless a hard requirement rules it out. Learning a language while building a product doubles the risk.
@@ -93,6 +105,8 @@ These are starting candidates, not answers. Offer the 2-3 that fit the inputs, w
 
 - **PostgreSQL is the default** for server-side data: relational, constraints, transactions, JSON when needed, full-text search, and every host supports it.
 - **SQLite** for local and embedded data (mobile, desktop, POS ledgers, CLIs, tests) and for small single-server apps.
+  - On a server, set `journal_mode=WAL`, a `busy_timeout` (5000 ms), `foreign_keys=ON` on every connection, and open every transaction that writes with `BEGIN IMMEDIATE`. Measured on 2026-12-19: five parallel "read stock, then sell one" requests with a plain `BEGIN` gave one success and four instant "database is locked" errors, despite the timeout; with `BEGIN IMMEDIATE`, five of five, stock exact.
+  - The file lives on a disk that survives a deploy: not on Render's free plan, Vercel or Workers, where it disappears. Back it up with Litestream to storage the owner controls, or `VACUUM INTO` on a schedule, never by copying the file while it runs, and restore it once.
 - **Document databases** (Firestore, MongoDB, DynamoDB) when the access patterns are known and simple, offline client sync is built in (Firestore), or the platform demands it. They make reporting and changing relationships harder later.
 - **A cache or queue** (Redis or Valkey, a managed queue) only when measurements show the need.
 - **Search engines, time-series and analytics stores** (Meilisearch, OpenSearch, ClickHouse, DuckDB) when the main database demonstrably can't serve the query.
@@ -102,7 +116,7 @@ These are starting candidates, not answers. Offer the 2-3 that fit the inputs, w
 
 | Option | Fits | Watch out for |
 |---|---|---|
-| Static hosting (Netlify, Cloudflare Pages, GitHub Pages, Vercel) | Content sites, SPAs | Anything secret: there is no server |
+| Static hosting (Netlify, Cloudflare Pages, GitHub Pages, Vercel) | Content sites, SPAs | Anything secret: there is no server. Free plans differ on business use (`shipping.md` §2) |
 | Platform services (Vercel, Netlify, Render, Railway, Fly.io, Heroku-style) | Web apps and APIs with little operations work | Price jumps at scale, region choice, cold starts, vendor-specific features |
 | Serverless functions | Spiky or light APIs, webhooks, scheduled jobs | Timeouts, cold starts, no shared memory between instances, per-invocation costs |
 | Containers (a managed container service, Kubernetes) | Several services, specific runtimes | Kubernetes is rarely worth it for a team of one or two |
@@ -110,6 +124,7 @@ These are starting candidates, not answers. Offer the 2-3 that fit the inputs, w
 | Backend-as-a-service (Supabase, Firebase) | Fast starts, auth and real-time included | Access rules are your whole security model; lock-in; per-read or per-user pricing |
 | On-premises | Data that can't leave the building, unreliable internet | Backups, updates and hardware are the owner's job |
 
+- **Five questions for every free plan,** with the answers dated in the options: (a) is commercial use allowed (a client's business counts), (b) does it pause, sleep or expire, (c) are backups included, (d) which CPU, row or request caps bite, (e) does it need a card. Vercel Hobby fails (a); Supabase Free fails (b) and (c); Render's free database expires after 30 days; Firebase Functions fail (e). Numbers are in `shipping.md` §2 and `../platforms/backend-and-apis.md` §5.
 - Pick a region near the users, and check that the provider is reachable from where they are.
 - Write the expected monthly cost at launch and at 10x usage into the options.
 - Keep dev and prod as separate projects or accounts from day one.
