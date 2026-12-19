@@ -28,7 +28,9 @@ jobs:
         run: node skills/mshmsh-code/scripts/tests/guard.test.mjs
       - name: Scanner tests
         run: bash skills/mshmsh-code/scripts/tests/scan.test.sh
-      - name: UI check tests (headless Chrome, which the runner has)
+      - name: Guide tests (facts the guides must keep, with their dates)
+        run: node skills/mshmsh-code/scripts/tests/guides.test.mjs
+      - name: UI check tests (headless Chrome, which the runner has; axe-core fetched from jsDelivr)
         run: node skills/mshmsh-code/scripts/tests/ui-check.test.mjs
         env:
           UI_CHECK_REQUIRE_BROWSER: "1"

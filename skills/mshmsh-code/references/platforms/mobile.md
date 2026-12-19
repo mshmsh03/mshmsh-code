@@ -45,6 +45,9 @@ Offer each as options (SKILL.md "Decisions"):
 ## 3. Permissions, background work and battery
 
 - **Ask for a permission at the moment it's needed,** with a sentence saying why, and handle "denied" and "denied forever" with a path to settings. Request only what the feature needs; store reviewers reject unexplained permissions.
+  - Never at launch, unless the app can't work without it. A screen before the system prompt may explain, but Apple rejects one that looks like the system alert, shows a picture of it, or offers a reward.
+  - Notifications: ask after the person does something that needs them (following an order), with a "Not now" that doesn't nag, and give a settings screen with categories.
+- **Haptics** use the platform's patterns for what they mean (success, warning, error, selection), never on every tap, and follow the system setting (Apple's HIG). An important result also changes the screen or plays a sound, for people who can't feel it.
 - **Every permission needs its declaration:** Android manifest entries (and runtime requests for dangerous permissions, notifications on Android 13+, Bluetooth on Android 12+), iOS purpose strings (`NS…UsageDescription`) that say why in plain words.
 - **Background work is restricted and differs by platform.** Android 14+ requires a declared foreground-service type (for example `location`, `dataSync`); iOS allows only specific background modes and short tasks. Use the platform's schedulers (WorkManager, BGTaskScheduler, or the framework's wrappers) for deferred work, and never assume a timer keeps running in the background.
 - **Phone makers' battery savers** (Xiaomi, Oppo, Huawei and others) kill background work aggressively. Test on those devices if background location or sync matters, and guide users to exempt the app when needed.

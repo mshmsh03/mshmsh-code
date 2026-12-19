@@ -74,6 +74,7 @@ Load `scenes.css` before the page's own stylesheet and `<script src="scenes.js" 
 - On a screen under 28rem tall (a phone on its side, a laptop zoomed to 200%) a pinned stage would cut off its own content, so the page is laid out the same flat way. The field and the video still move there.
 - The page's own CSS for stills uses the same condition: `@media (prefers-reduced-motion: reduce), (max-height: 28rem)`.
 - Every part is switched on by an attribute. A page uses the ones its content calls for and ignores the rest.
+- **A plain reveal or a reading bar needs neither file:** CSS `animation-timeline: view()` (or `scroll()` for a reading bar) inside `@supports`, with the visible state as the default (`web.md` §14). Firefox has it from 159 (October 2026); older browsers show the still page. The files are for pinned scenes with steps.
 - **A page that swaps its content by script** (a router, a curtain between pages, Barba, Swup) restarts the scenes on every swap, Back and Forward included: `scenes.stop()` before the old content goes, `scenes.start()` once the new content is in. Without it the new page's scenes never move, and the old page's listeners stay behind. `start()` takes over only the new page's scenes, so the router's own curtain keeps its transition. A video the visitor stopped stays stopped, and the field carries on from where it was. `world.js` (§12) has the same pair, `world.stop()` and `world.start()`.
 
   ```js
@@ -357,7 +358,7 @@ path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round;
 - On a right-to-left page, check the track and the band once more: both turn round.
 - Do it again with reduced motion on, once with scripts blocked, and once at 740 × 360 (a phone on its side): nothing pinned, and Tab shows every control whole.
 - Walk the page with Tab and watch every stop land on screen.
-- Run `scripts/ui-check.mjs`. It reads decorative `aria-hidden` type as low-contrast text; name that FAIL in the report instead of raising the contrast.
+- Run `scripts/ui-check.mjs`. It reads decorative `aria-hidden` type as low-contrast text; name that FAIL in the report instead of raising the contrast. Its axe run reads the fill-in sentence's unlit words (`data-fill`) as faint text too; it checks them again with reduced motion, where they are lit, and reports a WARN. Name that in the report as well.
 - Say what you couldn't check. A headless browser draws the field in software, so it can't tell you the frame rate on the client's phone.
 
 ## 11. What the files leave out

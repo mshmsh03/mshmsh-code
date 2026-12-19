@@ -42,6 +42,7 @@ Before building, compare the plan with what you'd make for any similar app. A pa
 - A near-black background with one neon accent (acid green, vermilion).
 - A newspaper layout: hairline rules, square corners, dense columns.
 - The card kit: everything in identical rounded cards, one corner radius everywhere, the same soft grey shadow, and gradients as decoration.
+- Glass: see-through, blurred cards and bars with text over photos (the "iOS 26 look"). Apple keeps Liquid Glass to the navigation layer (tab bars, toolbars), never content, and text on glass changes contrast with every scroll position. When the client wants the look: glass on the navigation bars only, a solid fallback under `prefers-reduced-transparency`, `prefers-contrast: more` and forced colours, and never on content.
 - Template chrome: a small all-caps label above every heading, meta lines like `A · B · C`, labels like `WORD — fragment`, near-black (`#111`) used instead of choosing a colour, a monospace face for small labels, and `→` on every link and button.
 - Numbered markers (01, 02, 03) on content that isn't a sequence.
 - One word in each headline set apart in italic, bold or another colour.
@@ -105,7 +106,7 @@ Screens people work in every day follow convention for layout and controls; the 
   - A failed print stays on screen with "Print again".
   - Kiosk wording never mentions hardware the shop doesn't have.
   - Tools built for hundreds of products (search, tile-size controls) look generic on a seven-item menu.
-- **Phone and tablet:** the sidebar becomes a top bar with a full-screen menu or a bottom bar of 4 to 5 items, tables become two-line rows below about 640px (fields move to line 2, never dropped), and actions move up.
+- **Phone and tablet:** the sidebar becomes a top bar with a full-screen menu or a bottom bar of 4 to 5 items, tables become two-line rows below about 640px (fields move to line 2, never dropped) and keep their table semantics: a real `<table>` restyled, or one that scrolls sideways (`../platforms/web.md` §4), and actions move up.
 
 ## 10. Pages that persuade: landing, restaurant, company
 

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Words that light up</title>
+<!-- Test page for ui-check.mjs with axe: the big sentence's words wait at opacity .2 to be lit by
+     a scroll effect, and with reduced motion they are all lit (as scenes.css does with data-fill).
+     So they are faint only while the effect runs: a WARN that says so, not a FAIL. The small note
+     is #bbb on white, 1.9:1, with motion or without: a FAIL. -->
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0 auto; padding: 16px; max-width: 40rem; color: #222; background: #fff; }
+  .fill { font-size: 40px; line-height: 1.1; }
+  .fill span { opacity: .2; }
+  .fill span:first-child { opacity: 1; }
+  .faint { color: #bbb; }
+  @media (prefers-reduced-motion: reduce) { .fill span { opacity: 1; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Samoon</h1>
+  <p class="fill"><span>Bread</span> <span>baked</span> <span>every</span> <span>morning</span> <span>on</span> <span>the</span> <span>corner.</span></p>
+  <p class="faint">Closed on Fridays.</p>
+</main>
+</body>
+</html>

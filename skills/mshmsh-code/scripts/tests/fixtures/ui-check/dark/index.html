@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A page with a dark mode</title>
+<!-- Test page for ui-check.mjs: in light mode everything passes. In dark mode (the phone's or
+     the computer's setting) the note under the heading is #555 on #121212, 2.5:1, so it fails
+     there and only there. The other dark-mode text passes. The number fields: the phone number
+     and the price are type="number" (a phone with + or spaces is thrown away; the wheel changes a
+     price), and the quantity is type="number" too, which is fine for a small count. -->
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0 auto; padding: 16px; max-width: 40rem; color: #222; background: #fff; }
+  .note { color: #555; }
+  label { display: block; margin: 12px 0 4px; }
+  input, button { font: inherit; padding: 10px; min-height: 44px; box-sizing: border-box; }
+  @media (prefers-color-scheme: dark) {
+    body { color: #eee; background: #121212; }
+    .note { color: #555; background: transparent; }
+    .note-good { color: #bbb; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Night bakery</h1>
+  <p class="note">Ovens open at four in the morning.</p>
+  <p class="note-good">Fresh bread until noon.</p>
+  <form action="#" onsubmit="event.preventDefault()">
+    <label for="phone">Phone number</label>
+    <input id="phone" name="phone" type="number">
+    <label for="price">Price you can pay</label>
+    <input id="price" name="price" type="number">
+    <label for="qty">How many loaves</label>
+    <input id="qty" name="qty" type="number" min="1" max="20" value="1">
+    <p><button type="submit">Order</button></p>
+  </form>
+</main>
+</body>
+</html>

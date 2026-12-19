@@ -130,7 +130,7 @@ Vague qualities can't be tested. Agree a number, or say that it doesn't matter y
 | Offline | Which actions must work without internet, and for how long? | Sales and receipts for 7 days offline; reports may wait |
 | Data safety | How much recent work can be lost? How fast must it be restorable? | Lose nothing confirmed; restore yesterday's state within an hour |
 | Security and privacy | Who are the likely attackers, and what would hurt most? | Ex-employees and curious customers; customer phone numbers must not leak |
-| Accessibility | Who might use it with assistive tech or large text? | WCAG 2.2 AA for the public site |
+| Accessibility | Who might use it with assistive tech or large text? Does it sell to people in the EU? | WCAG 2.2 AA for the public site, named in the spec. Selling to people in the EU brings in the European Accessibility Act (since 28 June 2025), whose standard EN 301 549 points at WCAG 2.2 AA from version 4.1.1 (September 2026); a service business under 10 staff and €2 million a year is exempt |
 | Cost | Monthly running cost ceiling? | Under $25/month until 1,000 users |
 | Maintainability | Who changes it next year? | A junior developer who knows Python |
 

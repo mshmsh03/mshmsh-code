@@ -2,8 +2,11 @@
 // ui-check.mjs: does everything on the page work? It opens a local web app in headless Chrome or
 // Edge, presses every button, checks every same-site link, walks the page with Tab, and reports
 // dead controls, broken links, keyboard and focus problems, console errors, layouts that break
-// at 320 px, small targets and basic accessibility (or axe, when the project has axe-core).
-// No dependencies: it drives the browser over the DevTools protocol (needs Node 22+).
+// at 320 px, small targets, number fields that lose what people type, and accessibility with
+// axe-core, checked again in dark mode when the page has one. No dependencies: it drives the
+// browser over the DevTools protocol (needs Node 22+). With no axe-core in the project it fetches
+// axe-core's own file once from jsDelivr, at the version pinned below, and runs it only if its
+// SHA-256 matches (--no-axe: nothing is fetched, only the basic checks run).
 //
 // It presses buttons, so run it on a local copy with test data, never on production.
 // Controls whose name sounds destructive (delete, remove, pay, log out, in English, Kurdish and
@@ -16,8 +19,9 @@
 //   --pages=5          check up to this many same-site pages, following links (1 = this page only)
 //   --no-click         don't press anything (links, keyboard, layout and accessibility still run)
 //   --skip=REGEX       don't press controls whose name matches (case-insensitive); --skip= presses all
-//   --axe=FILE         the axe.min.js to run (default: node_modules/axe-core/axe.min.js, if found)
-//   --no-axe           only the basic accessibility checks, even when axe-core is installed
+//   --axe=FILE         the axe.min.js to run (default: the project's node_modules/axe-core, else the
+//                      pinned copy fetched once into a cache)
+//   --no-axe           only the basic accessibility checks; nothing is fetched
 //   --width=1280       desktop width for the checks (the phone pass is always 320 px)
 //   --wait=500         extra milliseconds after each page load (raise it for slow single-page apps)
 //   --click-wait=700   milliseconds to watch for an effect after each press
@@ -28,6 +32,7 @@
 // Exit code: 0 nothing failed, 1 something failed, 2 it couldn't run.
 
 import { spawn } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -104,22 +109,42 @@ function toUrl(target) {
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 const isLocal = (u) => u.protocol === "file:" || LOCAL_HOSTS.has(u.hostname) || u.hostname.endsWith(".localhost");
 
-function findAxe(explicit, start) {
-  if (explicit === false) return null;
+// The axe-core fetched when the project has none: its own file, at this version and hash.
+const AXE = { version: "4.14.1", sha256: "29348999450cdf2849a8e70b7912fc2da85a849da39c0d0d5394f51d4a9ed95c" };
+
+async function findAxe(explicit, start) {
+  if (explicit === false) return { file: null, why: "--no-axe: only the basic accessibility checks ran" };
   if (explicit) {
     if (!fs.existsSync(explicit)) die(`--axe: ${explicit} doesn't exist`);
-    return explicit;
+    return { file: explicit };
   }
   const roots = [process.cwd()];
   if (start.protocol === "file:") roots.push(path.dirname(fileURLToPath(start)));
   for (const root of roots) {
     for (let dir = root; ; dir = path.dirname(dir)) {
       const file = path.join(dir, "node_modules", "axe-core", "axe.min.js");
-      if (fs.existsSync(file)) return file;
+      if (fs.existsSync(file)) return { file };
       if (path.dirname(dir) === dir) break;
     }
   }
-  return null;
+  // None in the project (a static site has no node_modules): fetch the pinned file once into a
+  // cache, and run it only if its SHA-256 matches, so a changed or tampered copy never runs.
+  const sha = (buffer) => crypto.createHash("sha256").update(buffer).digest("hex");
+  const dir = process.env.UI_CHECK_AXE_CACHE || path.join(os.tmpdir(), `mshmsh-code-axe-${AXE.version}`);
+  const file = path.join(dir, "axe.min.js");
+  if (fs.existsSync(file) && sha(fs.readFileSync(file)) === AXE.sha256) return { file };
+  const url = process.env.UI_CHECK_AXE_URL || `https://cdn.jsdelivr.net/npm/axe-core@${AXE.version}/axe.min.js`;
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(30000) });
+    if (!res.ok) throw new Error(`the download answered ${res.status}`);
+    const body = Buffer.from(await res.arrayBuffer());
+    if (sha(body) !== AXE.sha256) throw new Error("the downloaded file's SHA-256 doesn't match the pinned one, so it wasn't run");
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(file, body);
+    return { file };
+  } catch (e) {
+    return { file: null, why: `axe-core ${AXE.version} couldn't be fetched (${e.message}), so only the basic accessibility checks ran (npm i -D axe-core, or --axe=path/to/axe.min.js)` };
+  }
 }
 
 function findBrowser() {
@@ -605,6 +630,11 @@ function pageHelpers() {
       if (previous && level > previous + 1) add("heading-skip", "WARN", h, `an h${previous} is followed by an h${level}`);
       previous = level;
     }
+    return [...out, ...contrastCheck()];
+  };
+  const contrastCheck = () => {
+    const out = [];
+    const add = (id, level, el, detail) => out.push({ id, level, name: el ? nameOf(el).slice(0, 60) : "", selector: el ? sel(el) : "", detail });
     const pairs = new Map();
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     const done = new Set();
@@ -634,6 +664,26 @@ function pageHelpers() {
     }
     return out;
   };
+  // The page's colours, to tell whether it changes with the system's dark setting.
+  const colours = () => {
+    const els = [document.documentElement, document.body, ...document.body.querySelectorAll("*")].slice(0, 400);
+    return els.map((el) => { const s = css(el); return `${s.color}/${s.backgroundColor}/${s.borderTopColor}`; }).join("|");
+  };
+  // type="number" is for counts. On a phone number or a code, a value with + or spaces becomes empty;
+  // on money, the wheel changes it while it has focus (GOV.UK Design System, "Text input": numbers).
+  const PHONE_LIKE = /phone|mobile|\btel\b|whatsapp|\bzip\b|post ?code|postal|card|cvc|cvv|\botp\b|one-time|\bpin\b|\bcode\b|iban|account|مۆبایل|موبایل|تەلەفۆن|تلفن|هاتف|جوال|موبايل/;
+  const MONEY_LIKE = /price|amount|cost|total|salary|budget|\bfee\b|نرخ|پارە|بڕ|سعر|مبلغ|المبلغ/;
+  const numberFields = () => {
+    const out = [];
+    for (const el of document.querySelectorAll('input[type="number"]')) {
+      if (!visible(el)) continue;
+      const hint = [el.name, el.id, el.getAttribute("autocomplete"), el.placeholder, el.getAttribute("aria-label"), ...[...(el.labels || [])].map((l) => l.textContent)].join(" ").toLowerCase();
+      const base = { id: "number-input", name: nameOf(el).slice(0, 60), selector: sel(el) };
+      if (PHONE_LIKE.test(hint)) out.push({ ...base, level: "FAIL", detail: 'type="number" on a phone number or a code: a value with + or spaces becomes empty, and a leading 0 can be lost; use type="tel" for a phone, type="text" with inputmode="numeric" for a code' });
+      else if (MONEY_LIKE.test(hint)) out.push({ ...base, level: "WARN", detail: 'type="number" on money: the scroll wheel changes it while it has focus, and a value with a thousands separator or a currency sign becomes empty; use type="text" with inputmode="decimal" and check the value yourself' });
+    }
+    return out;
+  };
   // After the Tab walk the page jumps back to the top, which can start colour fades (a page whose
   // ground changes as it scrolls). Contrast measured halfway through a fade is wrong, so let the
   // scroll land and the fades finish first, for at most 2 seconds.
@@ -646,9 +696,10 @@ function pageHelpers() {
     if (running.length) await Promise.race([Promise.all(running.map((a) => a.finished.catch(() => {}))), pause(2000)]);
     return true;
   };
-  const axeRun = async () => {
-    const result = await window.axe.run(document, { resultTypes: ["violations"] });
-    return result.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, count: v.nodes.length, nodes: v.nodes.slice(0, 3).map((n) => n.target.join(" ")) }));
+  const axeRun = async (rules, nodes) => {
+    const options = { resultTypes: ["violations"], ...(rules ? { runOnly: { type: "rule", values: rules } } : {}) };
+    const result = await window.axe.run(nodes ? { include: nodes } : document, options);
+    return result.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.map((n) => n.target) }));
   };
 
   // Target sizes (WCAG 2.5.8: 24×24, unless nothing else is within reach) and phone-size advice.
@@ -702,7 +753,7 @@ function pageHelpers() {
   window.__uic = {
     links,
     controls: () => controls().map(({ el, ...rest }, i) => ({ ...rest, i })),
-    prepare, startWatch, effects, noise, hasCanvas, kbStart, kbStep, kbUnreached, basic, settleAll, axeRun, targets, overflow,
+    prepare, startWatch, effects, noise, hasCanvas, kbStart, kbStep, kbUnreached, basic, contrastCheck, colours, numberFields, settleAll, axeRun, targets, overflow,
   };
 }
 
@@ -816,6 +867,13 @@ class Page {
   }
   desktop() { return this.send("Emulation.setDeviceMetricsOverride", { width: this.opts.width, height: 800, deviceScaleFactor: 1, mobile: false }); }
   phone() { return this.send("Emulation.setDeviceMetricsOverride", { width: 320, height: 720, deviceScaleFactor: 2, mobile: true }); }
+  // Headless Chrome follows the computer's own light or dark setting, so the scheme is always set.
+  scheme(value) { return this.media("prefers-color-scheme", value); }
+  media(name, value) {
+    this.emulated = { ...this.emulated, [name]: value };
+    const features = Object.entries(this.emulated).filter(([, v]) => v).map(([n, v]) => ({ name: n, value: v }));
+    return this.send("Emulation.setEmulatedMedia", { features });
+  }
   hover(x, y) { return this.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y }); }
   async click(x, y) {
     await this.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", buttons: 1, clickCount: 1 });
@@ -838,6 +896,7 @@ async function openPage(cdp, opts, start) {
   await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `(${pageHelpers.toString()})();` });
   await page.send("Fetch.enable", { patterns: [{ urlPattern: "*", requestStage: "Request" }] });
   await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
+  await page.scheme("light");
   await cdp.send("Browser.setDownloadBehavior", { behavior: "deny" }).catch(() => {});
   await page.desktop();
   return page;
@@ -1077,18 +1136,60 @@ async function checkPage(page, url, ctx) {
   await page.evalSafe("document.activeElement && document.activeElement.blur && document.activeElement.blur(), window.scrollTo({ top: 0, left: 0, behavior: 'instant' }), true");
   await page.evalSafe("__uic.settleAll()");
 
+  // axe's findings. Text it calls low-contrast is checked again with reduced motion: if it passes
+  // there, it is faint only while a motion effect runs (words that light up as the page scrolls,
+  // a fade on its way in), which the report names as a WARN to state, not a FAIL to fix.
+  const axeFindings = async (rules, dark) => {
+    const violations = (await page.eval(`__uic.axeRun(${JSON.stringify(rules)})`, 120000)) || [];
+    const contrast = violations.find((v) => v.id === "color-contrast");
+    let moving = new Set();
+    if (contrast) {
+      await page.media("prefers-reduced-motion", "reduce");
+      await page.evalSafe("__uic.settleAll()");
+      const still = (await page.eval(`__uic.axeRun(["color-contrast"], ${JSON.stringify(contrast.nodes)})`, 120000)) || [];
+      const failing = new Set((still.find((v) => v.id === "color-contrast")?.nodes || []).map((n) => JSON.stringify(n)));
+      moving = new Set(contrast.nodes.map((n) => JSON.stringify(n)).filter((key) => !failing.has(key)));
+      await page.media("prefers-reduced-motion", "");
+      await page.evalSafe("__uic.settleAll()");
+    }
+    for (const v of violations) {
+      const groups = [[v.nodes.filter((n) => !moving.has(JSON.stringify(n))), false], [v.nodes.filter((n) => moving.has(JSON.stringify(n))), true]];
+      for (const [nodes, motion] of groups) {
+        if (!nodes.length) continue;
+        const places = `${nodes.length} place${nodes.length === 1 ? "" : "s"}`;
+        add({
+          level: motion ? "WARN" : v.impact === "critical" || v.impact === "serious" ? "FAIL" : "WARN", id: `axe:${v.id}${dark ? "-dark" : ""}`, name: "",
+          selector: nodes.slice(0, 3).map((n) => n.join(" ")).join(", ").slice(0, 120),
+          detail: `${dark ? "in dark mode: " : ""}${motion ? `faint only while a motion effect runs, and it passes with reduced motion: say so in the report (${places})` : `${v.help} (${v.impact}, ${places})`}`,
+        });
+      }
+    }
+  };
   if (ctx.axeSource) {
     await page.eval(`${ctx.axeSource}\n;true`, 60000);
-    for (const v of (await page.eval("__uic.axeRun()", 120000)) || []) {
-      add({
-        level: v.impact === "critical" || v.impact === "serious" ? "FAIL" : "WARN", id: `axe:${v.id}`, name: "",
-        selector: v.nodes.join(", ").slice(0, 120), detail: `${v.help} (${v.impact}, ${v.count} place${v.count === 1 ? "" : "s"})`,
-      });
-    }
+    // Read now: pressing buttons later can reload the page, and axe with it.
+    ctx.axeVersion ??= (await page.evalSafe("window.axe && axe.version")) || "";
+    await axeFindings(null, false);
   } else {
     for (const f of (await page.evalSafe("__uic.basic()")) || []) add(f);
   }
   for (const f of (await page.evalSafe("__uic.targets(0)")) || []) add(f);
+  for (const f of (await page.evalSafe("__uic.numberFields()")) || []) add(f);
+
+  // Dark mode: when the page changes with the system's dark setting, its text is checked again there.
+  const light = await page.evalSafe("__uic.colours()");
+  await page.scheme("dark");
+  await page.evalSafe("__uic.settleAll()");
+  pageRecord.darkMode = !!light && light !== (await page.evalSafe("__uic.colours()"));
+  if (pageRecord.darkMode) {
+    if (ctx.axeSource) {
+      await axeFindings(["color-contrast", "link-in-text-block"], true);
+    } else {
+      for (const f of (await page.evalSafe("__uic.contrastCheck()")) || []) add({ ...f, id: `${f.id}-dark`, detail: `in dark mode: ${f.detail}` });
+    }
+  }
+  await page.scheme("light");
+  await page.evalSafe("__uic.settleAll()");
 
   await page.phone();
   await sleep(400);
@@ -1115,7 +1216,7 @@ async function main() {
   if (opts.skip) {
     try { skip = new RegExp(opts.skip, "iu"); } catch (e) { die(`--skip isn't a valid pattern: ${e.message}`); }
   }
-  const axeFile = findAxe(opts.axe, start);
+  const axe = await findAxe(opts.axe, start);
   const exe = findBrowser();
   if (!exe) die("no Chrome or Edge found. Install one, or set UI_CHECK_BROWSER to the browser's path.");
 
@@ -1123,7 +1224,7 @@ async function main() {
   const keys = new Set();
   const ctx = {
     opts, start, skip,
-    axeSource: axeFile ? fs.readFileSync(axeFile, "utf8") : null,
+    axeSource: axe.file ? fs.readFileSync(axe.file, "utf8") : null,
     add: (f) => {
       const key = [f.level, f.id, f.page, f.selector, f.detail].join("|");
       if (!keys.has(key)) { keys.add(key); findings.push(f); }
@@ -1134,7 +1235,6 @@ async function main() {
   let cdp = null;
   const pages = [];
   let product = "";
-  let axeVersion = null;
   const linkTargets = new Map();
   let externalLinks = 0;
   let otherLinks = 0;
@@ -1149,7 +1249,6 @@ async function main() {
       if (!opts.json) console.error(`checking ${short(url, start)} …`);
       const { pageRecord, links } = await checkPage(page, url, ctx);
       pages.push(pageRecord);
-      if (ctx.axeSource && axeVersion === null) axeVersion = (await page.evalSafe("window.axe && axe.version")) || "";
       for (const l of links) {
         if (!l.raw || l.raw.startsWith("#") || /^javascript:/i.test(l.raw)) continue;
         if (!/^(https?|file):/i.test(l.href)) { otherLinks++; continue; }
@@ -1177,7 +1276,7 @@ async function main() {
   }
   if (process.exitCode === 2) return;
   if (!ctx.axeSource) {
-    findings.push({ level: "UNVERIFIED", id: "axe", page: "", name: "", selector: "", detail: "axe-core isn't installed here, so only the basic accessibility checks ran (npm i -D axe-core, or --axe=path/to/axe.min.js)" });
+    findings.push({ level: "UNVERIFIED", id: "axe", page: "", name: "", selector: "", detail: axe.why });
   }
 
   const order = { FAIL: 0, WARN: 1, UNVERIFIED: 2 };
@@ -1188,7 +1287,7 @@ async function main() {
     linksChecked: linkTargets.size, externalLinksNotChecked: externalLinks, otherLinksNotChecked: otherLinks,
     pressed: pages.reduce((n, p) => n + p.presses.length, 0),
   };
-  const result = { url: start.href, browser: product, accessibility: ctx.axeSource ? `axe ${axeVersion || ""}`.trim() : "basic checks", summary, findings, pages };
+  const result = { url: start.href, browser: product, accessibility: ctx.axeSource ? `axe ${ctx.axeVersion || ""}`.trim() : "basic checks", summary, findings, pages };
 
   if (opts.json) {
     console.log(JSON.stringify(result, null, 2));
