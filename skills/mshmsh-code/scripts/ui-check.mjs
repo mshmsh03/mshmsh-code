@@ -2,7 +2,7 @@
 // ui-check.mjs: does everything on the page work? It opens a local web app in headless Chrome or
 // Edge, presses every button, checks every same-site link, walks the page with Tab, and reports
 // dead controls, broken links, keyboard and focus problems, console errors, layouts that break
-// at 320 px, small targets, number fields that lose what people type, and accessibility with
+// at 320 px and at the widths between the phone and the desktop (360 to 1024), small targets, number fields that lose what people type, and accessibility with
 // axe-core, checked again in dark mode when the page has one. No dependencies: it drives the
 // browser over the DevTools protocol (needs Node 22+). With no axe-core in the project it fetches
 // axe-core's own file once from jsDelivr, at the version pinned below, and runs it only if its
@@ -110,6 +110,8 @@ const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 const isLocal = (u) => u.protocol === "file:" || LOCAL_HOSTS.has(u.hostname) || u.hostname.endsWith(".localhost");
 
 // The axe-core fetched when the project has none: its own file, at this version and hash.
+// Common phone, tablet and small-laptop widths between the 320 px phone pass and the desktop.
+const SWEEP = [360, 390, 414, 600, 768, 820, 1024];
 const AXE = { version: "4.14.1", sha256: "29348999450cdf2849a8e70b7912fc2da85a849da39c0d0d5394f51d4a9ed95c" };
 
 async function findAxe(explicit, start) {
@@ -867,6 +869,8 @@ class Page {
   }
   desktop() { return this.send("Emulation.setDeviceMetricsOverride", { width: this.opts.width, height: 800, deviceScaleFactor: 1, mobile: false }); }
   phone() { return this.send("Emulation.setDeviceMetricsOverride", { width: 320, height: 720, deviceScaleFactor: 2, mobile: true }); }
+  // A width between the phone and the desktop: phones and tablets below 1024, a laptop from there.
+  at(width) { return this.send("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: width < 1024 ? 2 : 1, mobile: width < 1024 }); }
   // Headless Chrome follows the computer's own light or dark setting, so the scheme is always set.
   scheme(value) { return this.media("prefers-color-scheme", value); }
   media(name, value) {
@@ -1197,6 +1201,27 @@ async function checkPage(page, url, ctx) {
   if (over?.noViewport) add({ level: "WARN", id: "no-viewport", name: "", selector: "", detail: "no <meta name=\"viewport\">, so phones show a shrunken desktop page" });
   else if (over) add({ level: "FAIL", id: "overflow-320", name: "", selector: "", detail: `at 320 px wide the page is ${over.scrollWidth} px, so it scrolls sideways${over.culprits.length ? `; sticking out: ${over.culprits.join(", ")}` : ""}` });
   for (const f of (await page.evalSafe("__uic.targets(44)")) || []) add(f);
+  // The widths in between: a layout can fit at 320 and on the desktop and still scroll sideways
+  // on a tablet, where a breakpoint sets fixed columns too early. Reported once per page, and
+  // only for an element the 320 px check didn't already name.
+  if (!over?.noViewport) {
+    const named = new Set((over?.culprits || []).map((c) => c.replace(/ \(to \d+ px\)$/, "")));
+    const wide = [];
+    for (const width of SWEEP.filter((w) => w < ctx.opts.width)) {
+      await page.at(width);
+      await sleep(150);
+      const o = await page.evalSafe("__uic.overflow()");
+      if (!o || o.noViewport) continue;
+      const fresh = o.culprits.filter((c) => !named.has(c.replace(/ \(to \d+ px\)$/, "")));
+      if (over && !fresh.length) continue;
+      wide.push({ width, fresh });
+    }
+    if (wide.length) {
+      const ws = wide.map((w) => w.width);
+      const list = ws.length > 1 ? `${ws.slice(0, -1).join(", ")} and ${ws.at(-1)}` : `${ws[0]}`;
+      add({ level: "FAIL", id: "overflow-mid", name: "", selector: "", detail: `at ${list} px wide the page scrolls sideways${wide[0].fresh.length ? `; sticking out at ${ws[0]} px: ${wide[0].fresh.join(", ")}` : ""}` });
+    }
+  }
   await page.desktop();
 
   if (ctx.opts.click) await pressAll(page, url, add, ctx, pageRecord);

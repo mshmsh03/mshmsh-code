@@ -133,6 +133,16 @@ try {
       check(!numbers.some((f) => /loaves|qty/i.test(where(f))), "dark page: a small count in a type=number field is fine");
     }
 
+    // Between the phone and the desktop: a layout that scrolls sideways only at tablet widths.
+    const mid = parse(await run([`${base}/midwidth/index.html`, "--pages=1", ...common]), "mid-width page");
+    if (mid) {
+      const wide = mid.findings.filter((f) => f.id === "overflow-mid");
+      check(wide.some((f) => f.level === "FAIL" && /\b600\b/.test(f.detail) && /\b820\b/.test(f.detail) && /loaves/.test(f.detail)), `mid-width page: the sideways scroll from 600 to 820 px is a FAIL naming the grid${wide.length ? ` (${wide[0].detail})` : ""}`);
+      check(!wide.some((f) => /\b1024\b|\b360\b/.test(f.detail)), "mid-width page: the widths where it fits (360, 1024) aren't listed");
+      check(!mid.findings.some((f) => f.id === "overflow-320"), "mid-width page: nothing at 320 px, where it fits");
+    }
+    check(!(result?.findings || []).some((f) => f.id === "overflow-mid"), "bad page: the banner that already fails at 320 px isn't reported again at the wider widths");
+
     // Test builds often check a page as a file: the light and dark passes must hold there too.
     const asFile = parse(await run([path.join(root, "dark", "index.html"), "--pages=1", ...common]), "dark page as a file");
     if (asFile) {

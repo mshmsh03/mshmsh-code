@@ -176,7 +176,7 @@ Every screen that loads data has **loading, empty, error and success** states, d
   - `alt` on every `<img>`
   - no `http://` URLs
 - **Runtime checks:**
-  - This skill's `scripts/ui-check.mjs` on the local app: every button pressed, links checked, a Tab walk with focus visibility, 320 px overflow, target sizes, number fields, and axe-core in light and dark mode (it fetches axe once when the project has none) (`../build/testing.md` §8).
+  - This skill's `scripts/ui-check.mjs` on the local app: every button pressed, links checked, a Tab walk with focus visibility, overflow at 320 px and at the widths up to 1024, target sizes, number fields, and axe-core in light and dark mode (it fetches axe once when the project has none) (`../build/testing.md` §8).
   - axe in the E2E tests (`@axe-core/playwright`), then Lighthouse.
   - Tab through every flow by hand, then use TalkBack or VoiceOver.
   - In DevTools' Rendering panel, emulate reduced motion, dark mode and vision deficiencies.
@@ -212,7 +212,7 @@ Real-user INP and LCP exist on iPhones only from Safari 26.2 (December 2025). Fi
 **CLS:**
 - Give images, iframes and embeds width/height or `aspect-ratio`.
 - Reserve space for banners, cookie notices and toasts, or overlay them.
-- Tune fallback-font metrics (`size-adjust`, `ascent-override`); `next/font` does this automatically. Safari ignored these until 27.3 (December 2026), so on older iPhones the shift stays: check in WebKit, and use `font-display: optional` or preload the one face above the fold where it matters.
+- Tune fallback-font metrics (`size-adjust`, `ascent-override`); `next/font` does this automatically. Safari has applied `size-adjust` since Safari 17, but `ascent-override`, `descent-override` and `line-gap-override` only since 27.3 (December 2026; webstatus.dev's "font metric overrides" became Baseline then), so on older iPhones the vertical part of the shift stays: check in WebKit, and use `font-display: optional` or preload the one face above the fold where it matters.
 - Find the *trigger* of the shift, not just the element that moved. Re-test after interactions.
 
 **Prerendering:** Speculation Rules (`<script type="speculationrules">`, `eagerness: "moderate"`) prerender likely next pages in Chromium (and Safari 27.3, per webstatus.dev). Exclude logout and cart.
@@ -228,6 +228,10 @@ Real-user INP and LCP exist on iPhones only from Safari 26.2 (December 2025). Fi
 - **Fonts:**
   - WOFF2, self-hosted, at most 2 families × 2-3 weights, or one variable font.
   - **Kurdish and Arabic fonts weigh more.** The Arabic-script subset as Google Fonts serves it (measured December 2026): Noto Sans Arabic variable 162 KB (one weight: 48 KB), Noto Kufi Arabic variable 121 KB, Noto Naskh Arabic 92 KB, Vazirmatn variable 45 KB, IBM Plex Sans Arabic 42 KB a weight. Give the Arabic script its own budget next to the Latin one, or choose one weight or a lighter family.
+  - **Self-hosting a Kurdish or Arabic font** from its full file: cut it down to the letters the site uses with fontTools (`pip install fonttools brotli`):
+    `pyftsubset Font.ttf --unicodes="U+0000-00FF,U+0600-06FF,U+200C-200F,U+2010-2027,U+2066-2069" --flavor=woff2 --output-file=font-ckb.woff2`
+    (Latin with its punctuation, the Arabic block with every Sorani letter, the joiners and direction marks, dashes and quotes, the bidi isolates). Measured on 2026-12-19, woff2: Vazirmatn variable 108 KB to 68 KB, Noto Naskh Arabic 121 KB to 62 KB, IBM Plex Sans Arabic 70 KB to 45 KB, Noto Sans Arabic variable 353 KB to 175 KB, and HarfBuzz shaped Sorani and English text the same before and after, letter joins included.
+    The default feature set keeps the joins; add a stylistic set the CSS turns on by name (`--layout-features+=ss01`). Leave out the presentation-form blocks (U+FB50-FDFF, U+FE70-FEFF): typed text never uses them, and they added up to 106 KB. In `unicode-range` they cost nothing, so list them there (localization-and-rtl.md).
   - A variable font keeps its axes. Many downloads are cut down to the weight axis alone (Fontsource's `-wght-` files, a subset made without the other axes). A family with an optical-size axis, `opsz`, then draws a 200 px headline with the cut made for 9 px text, and it comes out heavy and blunt. Fraunces, Newsreader, Literata, Source Serif 4, Bricolage Grotesque, DM Sans, Inter and Roboto Flex all have `opsz` (checked December 2026). Use the file that keeps it (Fontsource's `-opsz-`, `-standard-` or `-full-` file, or Google Fonts with `opsz` in the request), leave `font-optical-sizing: auto` on, and check: `python3 -c "from fontTools.ttLib import TTFont; print([a.axisTag for a in TTFont('font.woff2')['fvar'].axes])"` (needs `pip install fonttools brotli`).
   - `font-display: swap` (`optional` for decorative faces).
   - Preload only the above-the-fold face, always with `crossorigin`, or it downloads twice.

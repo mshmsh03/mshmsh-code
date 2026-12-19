@@ -38,8 +38,18 @@ check(/novalidate/.test(web) && /submit only/i.test(web), "web.md §1: when to v
 check(/full-page load/.test(section(web, "## 3. Every")), "web.md §3: skeletons only for a full-page load");
 check(/aria-sort/.test(web) && /<caption>/.test(web), "web.md: a table stays a table on phones and sorts accessibly");
 check(/light-dark\(/.test(web) && /raised layer[^\n]*lighter/.test(web) && /forced-colors/.test(web), "web.md §4: a dark-mode recipe (light-dark(), raised surfaces lighter, forced colours)");
-check(/27\.3/.test(section(web, "## 7. Core Web Vitals")), "web.md §7: size-adjust works in Safari only from 27.3");
+{
+  const cwv = section(web, "## 7. Core Web Vitals");
+  check(/size-adjust[^\n]*Safari 17/.test(cwv) && /ascent-override[^\n]*27\.3/.test(cwv) && !/ignored these until 27\.3/.test(cwv),
+    "web.md §7: Safari has applied size-adjust since 17; only ascent-override and the other metric overrides waited for 27.3");
+}
 check(/Vazirmatn/.test(web) && /162 KB/.test(web), "web.md §8: a Sorani font has its own budget, with measured sizes");
+{
+  const own = web.match(/\*\*Self-hosting a Kurdish or Arabic font\*\*[^\n]*(\n {4}[^\n]*)*/)?.[0] ?? "";
+  check(/pyftsubset/.test(own) && /U\+0600-06FF/.test(own) && /U\+200C/.test(own), "web.md §8: how to cut a self-hosted Kurdish font down to the letters a site uses (keeping the joiners)");
+  check(/108 KB to 68 KB/.test(own) && /HarfBuzz/.test(own) && /2026-12-19/.test(own), "web.md §8: what the cut saves, measured, and that the text shapes the same after it");
+  check(/U\+FB50-FDFF/.test(own) && /leave out/i.test(own) && /default feature/i.test(own), "web.md §8: the presentation-form blocks cost bytes for nothing, and the default features keep the joins");
+}
 
 const discovery = read("build/discovery-and-specs.md");
 check(/European Accessibility Act/.test(discovery) && /EN 301 549/.test(discovery), "discovery-and-specs.md: the EU question and its standard");
@@ -54,6 +64,11 @@ check(/progress bars/.test(rtlWeb) && /clocks/.test(rtlWeb) && /media controls/.
 check(/back points right/.test(rtlWeb) && /never mirror an icon already drawn/i.test(rtlWeb), "localization-and-rtl.md §6: in RTL back points right; draw the left-to-right icon and mirror it once (a test build flipped an arrow twice)");
 check(/three lines/.test(rtlWeb) && /dirname/.test(rtlWeb), "localization-and-rtl.md §6: a paragraph aligns by its own language; dir=auto and dirname on fields");
 check(/Kurmanji/.test(rtl), "localization-and-rtl.md: `ku` is Kurmanji in Latin letters, Sorani is `ckb`");
+{
+  const sizes = rtl.match(/How much larger depends on the Kurdish face[^\n]*/)?.[0] ?? "";
+  check(/Kufi[^\n]*1\.0/.test(sizes) && /Naskh[^\n]*1\.2/.test(sizes) && /2026-12-19/.test(sizes), "localization-and-rtl.md: how much larger Sorani is set depends on the face, measured (Kufi about 1.0x, Naskh about 1.25x)");
+  check(/size-adjust/.test(sizes) && /unicode-range/.test(sizes) && /Safari 17/.test(sizes), "localization-and-rtl.md: set the Kurdish size once with size-adjust on its @font-face");
+}
 
 const mobile = read("platforms/mobile.md");
 check(/haptic/i.test(mobile) && /reject/.test(section(mobile, "## 3. Permissions")), "mobile.md §3: haptics by meaning, and the pre-permission screens Apple rejects");
