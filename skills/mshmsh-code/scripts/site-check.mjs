@@ -82,18 +82,23 @@ for (const file of pages) {
   else if (titles.has(title)) report("WARN", file, "title", `the same title as ${titles.get(title)}: each page needs its own`);
   else titles.set(title, file);
 
-  const description = meta("name", "description")?.content?.trim();
-  if (!description) report("WARN", file, "description", "no meta description: search results make one up");
-  else if (descriptions.has(description)) report("WARN", file, "description", `the same description as ${descriptions.get(description)}`);
-  else descriptions.set(description, file);
+  // An error page (404.html, 500.html) is never meant to be found: it carries noindex and needs no
+  // description, canonical or preview picture.
+  const errorPage = /(^|\/)(404|500)\.html$/.test(file);
+  if (!errorPage) {
+    const description = meta("name", "description")?.content?.trim();
+    if (!description) report("WARN", file, "description", "no meta description: search results make one up");
+    else if (descriptions.has(description)) report("WARN", file, "description", `the same description as ${descriptions.get(description)}`);
+    else descriptions.set(description, file);
 
-  const canonical = links.find((l) => (l.rel ?? "").toLowerCase() === "canonical")?.href;
-  if (!canonical) report("WARN", file, "canonical", "no canonical link");
-  else if (!absolute(canonical)) report("WARN", file, "canonical", `canonical "${canonical}" should be an absolute URL (https://…)`);
+    const canonical = links.find((l) => (l.rel ?? "").toLowerCase() === "canonical")?.href;
+    if (!canonical) report("WARN", file, "canonical", "no canonical link");
+    else if (!absolute(canonical)) report("WARN", file, "canonical", `canonical "${canonical}" should be an absolute URL (https://…)`);
 
-  const image = meta("property", "og:image")?.content;
-  if (!image) report("WARN", file, "og:image", "no og:image: a shared link shows no picture");
-  else if (!absolute(image)) report("FAIL", file, "og:image", `og:image "${image}" must be an absolute URL (https://…): link previews can't load a relative one`);
+    const image = meta("property", "og:image")?.content;
+    if (!image) report("WARN", file, "og:image", "no og:image: a shared link shows no picture");
+    else if (!absolute(image)) report("FAIL", file, "og:image", `og:image "${image}" must be an absolute URL (https://…): link previews can't load a relative one`);
+  }
 
   const htmlTag = attrs(html.match(/<html\b[^>]*>/i)?.[0] ?? "");
   const lang = (htmlTag.lang ?? "").toLowerCase();
@@ -103,7 +108,7 @@ for (const file of pages) {
   const robots = (meta("name", "robots")?.content ?? "") + " " + (meta("name", "googlebot")?.content ?? "");
   if (/noindex/i.test(robots)) {
     noindexed.add(file);
-    report("FAIL", file, "noindex", "this page carries noindex, so search engines drop it (right on a staging copy, never on the live site)");
+    if (!errorPage) report("FAIL", file, "noindex", "this page carries noindex, so search engines drop it (right on a staging copy, never on the live site)");
   }
 
   const body = html.replace(/<(svg|math)\b[\s\S]*?<\/\1>/gi, "").replace(/<!--[\s\S]*?-->/g, "");
@@ -177,7 +182,7 @@ else {
     }
   }
   for (const file of pages) {
-    if (!listed.has(file) && !/(^|\/)(404|500)\.html$/.test(file) && !noindexed.has(file)) report("WARN", file, "sitemap", "not in sitemap.xml");
+    if (!listed.has(file) && !noindexed.has(file) && !/(^|\/)(404|500)\.html$/.test(file)) report("WARN", file, "sitemap", "not in sitemap.xml");
   }
 }
 

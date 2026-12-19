@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.12.1 (2026-12-19)
+
+Fixes found while judging the 2.12.0 test round.
+
+- `site-check.mjs` no longer fails a 404 or 500 page for carrying `noindex`, which an error page should, and no longer asks it for a description, a canonical link or an `og:image`. The clean test site now has a 404 page; its checks failed before the fix, and three wrong versions planted on purpose (error pages never noticed, every page treated as one, `noindex` still failed on them) were each caught.
+- `ui-check.mjs` measures a link stretched over its whole card by an `::after` laid on top (the "stretched link" pattern) by the card it covers, not by its text: a test build's doctor and service cards drew 26 false small-target warnings. A new `cards` fixture failed first; a small link whose `::after` is only an arrow, or an underline on a link positioned itself, is still reported.
+- `ui-check.mjs`'s help text says what the zoom check measures (text that can't reach twice its size even at 500% zoom), not "200% zoom". A guide check failed first.
+
 ## 2.12.0 (2026-12-19)
 
 A frontend round and a software-engineering round: a new script checks a built site before launch, `ui-check` tests text the way people with large text, extra spacing or a phone held sideways see it, and the guides carry what research on primary sources (NN/g, Baymard, W3C and WAI-ARIA, Google Search Central, the hosts' own terms, measured fonts) says about the parts of a page, buttons and waiting, fluid type, hosting, consent and rendering; and the guides check what they say about APIs, data, testing, delivery, security, process and app releases against late-2026 sources, with several facts measured on this machine.

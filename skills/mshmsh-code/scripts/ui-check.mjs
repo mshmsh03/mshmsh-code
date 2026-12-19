@@ -3,8 +3,8 @@
 // Edge, presses every button, checks every same-site link, walks the page with Tab, and reports
 // dead controls, broken links, keyboard and focus problems, console errors, layouts that break
 // at 320 px and at the widths between the phone and the desktop (360 to 1024), text cut off on a
-// phone held sideways or under the text spacing some readers set, text that doesn't grow at 200%
-// zoom, small targets, number fields that lose what people type, and accessibility with
+// phone held sideways or under the text spacing some readers set, text that can't reach twice
+// its size even at 500% zoom, small targets, number fields that lose what people type, and accessibility with
 // axe-core, checked again in dark mode when the page has one. No dependencies: it drives the
 // browser over the DevTools protocol (needs Node 22+). With no axe-core in the project it fetches
 // axe-core's own file once from jsDelivr, at the version pinned below, and runs it only if its
@@ -709,12 +709,30 @@ function pageHelpers() {
   // Target sizes (WCAG 2.5.8: 24×24, unless nothing else is within reach) and phone-size advice.
   const TARGETS = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="switch"], [role="tab"], [role="menuitem"], [onclick], [tabindex]:not([tabindex="-1"])';
   const inlineLink = (el) => el.tagName === "A" && css(el).display.startsWith("inline") && el.parentElement && text(el.parentElement.textContent).length > text(el.textContent).length + 8;
+  // A link or button whose ::before or ::after is laid over a bigger box (a card made one link by
+  // a "stretched link") is pressed anywhere in that box: measure the larger of the two.
+  const reach = (el) => {
+    const r = el.getBoundingClientRect();
+    let best = r;
+    for (const which of ["::before", "::after"]) {
+      const p = getComputedStyle(el, which);
+      if (p.content === "none" || p.content === "normal" || p.position !== "absolute") continue;
+      const box = (css(el).position !== "static" ? el : el.offsetParent)?.getBoundingClientRect();
+      const side = (v) => (/^-?[\d.]+px$/.test(v) ? parseFloat(v) : null);
+      const [top, right, bottom, left] = [p.top, p.right, p.bottom, p.left].map(side);
+      if (!box || [top, right, bottom, left].includes(null)) continue;
+      const width = box.width - left - right;
+      const height = box.height - top - bottom;
+      if (width * height > best.width * best.height) best = { left: box.left + left, top: box.top + top, right: box.right - right, bottom: box.bottom - bottom, width, height };
+    }
+    return best;
+  };
   const targets = (warnBelow) => {
     const items = [];
     for (const el of document.querySelectorAll(TARGETS)) {
       if (!visible(el) || inlineLink(el) || srOnly(el)) continue;
       if (el.matches('input[type="checkbox"], input[type="radio"]') && (el.labels?.length || css(el).appearance !== "none")) continue;
-      items.push({ el, r: el.getBoundingClientRect() });
+      items.push({ el, r: reach(el) });
     }
     const distance = (r, x, y) => Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
     const out = [];

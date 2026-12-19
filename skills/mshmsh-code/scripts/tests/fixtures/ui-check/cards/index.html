@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nan u Chai: our bakers</title>
+<!-- Each baker card is one big link: the name's link has an ::after laid over the whole card
+     (the "stretched link" pattern), so a finger can press anywhere on the card. Its target is
+     the card, not the name's text. The "Prices" link on its own line has an inline ::after arrow
+     and stays as small as its text, though it is nudged with position: relative. The "Oven" link is
+     positioned itself, so its ::after underline covers only the link: still small. -->
+<style>
+  body { font: 1rem/1.5 system-ui, sans-serif; margin: 0; padding: 24px; color: #1a1a1a; background: #fff; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+  .card { position: relative; border: 1px solid #767676; border-radius: 8px; padding: 24px; }
+  .card h3 { margin: 0 0 8px; font-size: 1rem; }
+  .card p { margin: 0; }
+  .stretch { color: #1a1a1a; }
+  .stretch::after { content: ""; position: absolute; inset: 0; }
+  .plain { font-size: 0.875rem; color: #0645ad; }
+  .plain::after { content: " \2192"; position: relative; top: 1px; }
+  .tag { position: relative; font-size: 0.875rem; color: #0645ad; text-decoration: none; }
+  .tag::after { content: ""; position: absolute; inset: 0; border-bottom: 2px solid currentColor; }
+</style>
+</head>
+<body>
+<main>
+<h1>Our bakers</h1>
+<h2>Three bakers</h2>
+<p><a class="plain" href="#prices">Prices</a></p>
+<p><a class="tag" href="#rebin">Oven</a></p>
+<ul>
+  <li class="card"><h3><a class="stretch" href="#awat">Awat</a></h3><p>Bread since 1998, every morning at four.</p></li>
+  <li class="card"><h3><a class="stretch" href="#shilan">Shilan</a></h3><p>Cakes, kleicha and the Friday pastries.</p></li>
+  <li class="card"><h3><a class="stretch" href="#rebin">Rebin</a></h3><p>The clay oven and the samoon.</p></li>
+</ul>
+<p id="prices">Prices are on the board by the door.</p>
+<p id="awat">Awat.</p><p id="shilan">Shilan.</p><p id="rebin">Rebin.</p>
+</main>
+</body>
+</html>
