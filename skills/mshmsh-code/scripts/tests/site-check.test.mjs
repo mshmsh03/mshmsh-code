@@ -38,7 +38,8 @@ const parse = (r) => {
   const out = parse(r);
   check(out !== null, `the clean site: prints JSON (exit ${r.code}; ${r.stderr.trim().slice(0, 300)})`);
   if (out) {
-    check(out.pages === 4, `the clean site: 4 pages read (got ${out.pages})`);
+    check(out.pages === 5, `the clean site: 5 pages read, its 404 page too (got ${out.pages})`);
+    check(!out.results.some((x) => x.file === "404.html" && x.level !== "ok"), `the clean site: the 404 page, with noindex and no description, canonical or og:image as an error page should be, isn't reported (got ${out.results.filter((x) => x.file === "404.html").map((x) => `${x.level} ${x.check}`).join("; ")})`);
     const noisy = out.results.filter((x) => x.level !== "ok");
     check(noisy.length === 0, `the clean site: nothing to report (got ${noisy.map((x) => `${x.level} ${x.file} ${x.check}`).join("; ")})`);
     check(r.code === 0, "the clean site: exit 0");

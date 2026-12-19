@@ -159,6 +159,15 @@ try {
       check(!of("zoom-text").some((f) => /deco/.test(f.detail)), "spacing page: decoration hidden from screen readers isn't named for zoom");
     }
 
+    // A card made one big link by an ::after laid over it (a "stretched link"): the target is the card.
+    const cards = parse(await run([`${base}/cards/index.html`, "--pages=1", ...common]), "cards page");
+    if (cards) {
+      const sized = cards.findings.filter((f) => f.id === "touch-target" || f.id === "small-target");
+      check(!sized.some((f) => /stretch|Awat|Shilan|Rebin/.test(`${f.selector} ${f.name}`)), `cards page: a name link stretched over its whole card by ::after isn't reported as a small target (got ${sized.map((f) => `${f.id} ${f.name}`).join("; ") || "none"})`);
+      check(sized.some((f) => /Prices/.test(f.name)), "cards page: the small link whose ::after is only an arrow, nudged with position: relative, is still reported");
+      check(sized.some((f) => /Oven/.test(f.name)), "cards page: a small link positioned itself, whose ::after underline covers only the link, is still reported");
+    }
+
     // Test builds often check a page as a file: the light and dark passes must hold there too.
     const asFile = parse(await run([path.join(root, "dark", "index.html"), "--pages=1", ...common]), "dark page as a file");
     if (asFile) {

@@ -185,6 +185,9 @@ check(/15 characters/.test(secBuild) && /72 bytes/.test(secBuild) && /800-63B-4|
 const scenesGuide = read("platforms/web-scenes.md");
 check(!/with a `vw` middle value\./.test(scenesGuide) && /2\.5 times/.test(scenesGuide) && /zoom/i.test(scenesGuide.slice(scenesGuide.indexOf("**Fitted type.**"), scenesGuide.indexOf("**Type at scene size.**"))), "web-scenes.md: big type gets a rem part and ends within 2.5 times; fitted type can't follow zoom, so it repeats words said elsewhere");
 
+const uiHelp = fs.readFileSync(path.join(skill, "scripts", "ui-check.mjs"), "utf8").split("Usage:")[0].replace(/\n\/\/ ?/g, " ");
+check(!/200% zoom/.test(uiHelp) && /500%/.test(uiHelp), "ui-check.mjs's help says what the zoom check measures (up to the browser's 500%), not 200%");
+
 if (failures) {
   console.log(`\n${failures} check${failures === 1 ? "" : "s"} failed`);
   process.exit(1);
