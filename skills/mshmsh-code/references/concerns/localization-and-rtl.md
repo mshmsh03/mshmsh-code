@@ -48,6 +48,7 @@ Agree these with the user (or their client) before the first screen, because eac
 
 - **Format with the platform's locale APIs,** never by hand: `Intl.NumberFormat` / `Intl.DateTimeFormat` in JS, `intl` in Dart, `NumberFormat`/`DateTimeFormatter` with a `Locale` in Java/Kotlin, `CultureInfo` in .NET, Babel or `locale`-aware libraries in Python, `NumberFormatter`/`IntlDateFormatter` in PHP.
 - **Pass an explicit locale fallback list and options,** so server and client output match: for example `['ckb', 'ar-IQ']`, `numberingSystem: 'latn'` or `'arab'` as agreed, and `timeZone: 'Asia/Baghdad'`. `ar-IQ` and `ckb` default to Arabic-Indic digits in JS, plain `ar` to Western digits; check what your runtime does.
+- **The locale code for Sorani is `ckb`.** It has Kurdish month names (December is «کانونی یەکەم» on Node 24) and Arabic-Indic digits. `ku` is Kurmanji in Latin letters: the wrong language and script for a Sorani app.
 - **Locale data varies by runtime.** Small or old runtimes (Hermes on low-end Android, embedded ICU builds, minimal Docker images) may lack `ckb` data and silently fall back. Check real output on the target device or server.
 - **Create formatters once** (module level or cached), not inside loops or render functions.
 - **Time:**
@@ -85,11 +86,19 @@ Agree these with the user (or their client) before the first screen, because eac
   - `translateX`, keyframes, `background-position` and shadow x-offsets.
   - JS `scrollLeft`, which behaves differently in RTL.
   - Carousels: pass the library's RTL option.
-  - Directional icons: mirror chevrons, arrows and back buttons (`rtl:-scale-x-100`); leave logos, play buttons and checkmarks alone.
+  - **What mirrors** (Apple's HIG): back and next, chevrons and arrows, progress bars, sliders and step indicators (they fill from the right), and icons that show text direction. In RTL, back points right and next points left.
+  - Draw the left-to-right icon (back pointing left) and mirror it once for RTL with `rtl:-scale-x-100` or `:dir(rtl)`. Never mirror an icon already drawn for RTL: a test build drew its back arrow pointing right and then mirrored it, so on the Sorani page it pointed left, toward "next".
+  - **What doesn't:** logos, checkmarks, clocks, media controls (play, rewind, fast forward), icons of real objects, photographs and illustrations, and the digits of a number, a phone or a card.
+  - **Charts:** a value axis keeps its direction. Which way time runs is the client's decision (many Arabic dashboards run it right to left); labels, legend and tooltips follow the text direction either way.
   - Slide-in animations: invert the offset under `:dir(rtl)`.
 - **Mixed direction:**
   - `dir="ltr"` on tel, email, URL and code inputs, and on displayed phone numbers.
   - `<bdi>` or `dir="auto"` around user names and other user-generated text.
+  - `dir="auto"` on text inputs and textareas, so a Latin email and a Sorani address each type the right way, and `dirname` on the form to send each field's direction to the server.
+  - A paragraph of three lines or more aligns by its own language: an English paragraph on a Sorani page stays left-aligned. Shorter blocks follow the page.
+  - The page's direction comes from `dir` on `<html>`, never from CSS alone (`direction: rtl`), as the W3C advises.
+  - Sorani next to uppercase Latin looks smaller at the same size: set the Arabic script about 2 pt larger (Apple's HIG).
+  - How much larger depends on the Kurdish face far more than on the Latin one (measured on 2026-12-19, five Kurdish faces against six Latin ones): Noto Kufi Arabic needs about 1.0x, IBM Plex Sans Arabic 1.07 to 1.14x, Noto Sans Arabic 1.14 to 1.21x, Vazirmatn 1.18 to 1.25x and Noto Naskh Arabic 1.21 to 1.29x. Those are starting points between two pulls: the letter bodies (و ه م ص) need up to 1.55x to reach the Latin x-height, while the tall letters (ا ل ک) already reach the Latin capitals at the same size. Decide on the rendered page. Set it once with `size-adjust` on the Kurdish `@font-face`, scoped by its `unicode-range`, so every mixed line gets it; every current browser applies it (Safari since Safari 17).
   - Unicode isolates (U+2066-2069) in strings built in code.
 - **Font subsetting:** one `@font-face` per script with `unicode-range`. Arabic needs at least U+0600-06FF, U+0750-077F, U+FB50-FDFF and U+FE70-FEFF. A Latin-only `unicode-range` copied from a tutorial sends Kurdish text to a fallback font.
 - **Locale in the URL** (`/ckb/...`) so shared links and caches carry it. Detect the language from `Accept-Language` / `navigator.languages`, never the IP. Mark brand names with `translate="no"`.

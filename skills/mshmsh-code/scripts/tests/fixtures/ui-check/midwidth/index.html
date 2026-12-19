@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nan u Chai: today's bread</title>
+<style>
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #1a1a1a; background: #fff; }
+  main { padding: 16px; }
+  .loaves { display: grid; gap: 16px; padding: 0; list-style: none; }
+  .loaves li { border: 1px solid #767676; padding: 12px; }
+  /* The planted fault: from 600 px three fixed columns need about 900 px, until the
+     next breakpoint lets them shrink. Fine at 320 (one column) and at 1024 and up. */
+  @media (min-width: 600px) { .loaves { grid-template-columns: repeat(3, 280px); } }
+  @media (min-width: 1000px) { .loaves { grid-template-columns: repeat(3, 1fr); } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Today's bread</h1>
+  <ul class="loaves">
+    <li><h2>Samun</h2><p>Baked at six, crisp at the ends.</p></li>
+    <li><h2>Nani tanur</h2><p>From the clay oven, best before noon.</p></li>
+    <li><h2>Kleicha</h2><p>Dates and cardamom, a box of twelve.</p></li>
+  </ul>
+</main>
+</body>
+</html>

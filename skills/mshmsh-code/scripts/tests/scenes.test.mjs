@@ -55,6 +55,8 @@ const pages = [
   { file: "index.html", wait: 400, stops: ["Order samoon", "Order naan"] },
   { file: "moves.html", wait: 6000, stops: ["About the flour", "About the oven", "Order loaf one", "Order loaf two", "Order loaf three", "Order loaf four"] },
   { file: "short.html", wait: 6000, stops: [] }, // both pages in frames 360 px tall: they must lay out flat
+  // A page that swaps its content by script: page B's controls, after scenes.stop() and scenes.start().
+  { file: "swap.html", wait: 9000, stops: ["Book breakfast", "Book lunch", "About the fire", "About the pots", "Order plate one", "Order plate four"] },
 ];
 
 try {

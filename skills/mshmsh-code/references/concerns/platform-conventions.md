@@ -63,7 +63,7 @@ Record the pick in the decision log. Visual direction is in `visual-design-and-u
 - **Navigation by window size:**
   - Compact (phones): a navigation bar with 3-5 places.
   - Medium and expanded: a navigation rail.
-  - Material 3 Expressive replaces the old navigation drawer with an expanded rail on large screens.
+  - Material 3 Expressive replaces the old navigation drawer with an expanded rail on large screens. Compose Material 3 1.5.0 (stable, December 2026) carries Expressive; Compose Material 2 is deprecated.
 - **Dialogs:**
   - A dialog states the question in its title and gives verb buttons ("Discard", "Keep editing"), never "Yes"/"No".
   - The confirming action is last (on the right in LTR, mirrored in RTL), and the dismissive action is before it.
@@ -85,6 +85,7 @@ Record the pick in the decision log. Visual direction is in `visual-design-and-u
   - Never hide or disable a tab. If its content is unavailable, say why inside it.
   - The tab bar stays visible while moving between screens. Only a full-screen modal covers it.
   - Since iOS 26 the tab bar floats over content on Liquid Glass and can shrink while scrolling. A search tab can sit at the trailing end. On iPad the tab bar can turn into a sidebar.
+  - Liquid Glass belongs to the navigation layer (tab bars, toolbars, sidebars), never to content (Apple's HIG, "Materials"). Remove custom backgrounds from bars so the system material shows, test with Reduce Transparency and Increase Contrast on, and keep tab labels' colour away from the colours of the content behind the bar.
 - **Top bar:**
   - Titles are short, under about 15 characters.
   - The single prominent action (Done, Save) goes on the trailing side.
@@ -195,6 +196,14 @@ Checked on Flutter 3.47 (Nov 2026):
   - From 3.47, `material_ui` and `cupertino_ui` are published as their own packages.
   - Flutter's docs say `material.dart` and `cupertino.dart` are deprecated from 3.50. The migration is `dart fix --apply --code=migrate_design_widgets`.
   - Plan it as one change with its own commit. Don't mix it into feature work.
+- **Which looks are official where** (December 2026):
+
+  | Look | Official on | Elsewhere |
+  |---|---|---|
+  | Liquid Glass (iOS 26) | Native iOS (SwiftUI, UIKit) | Flutter: none yet (Flutter's team: "underway", August 2026). Web: your own CSS |
+  | Material 3 Expressive | Jetpack Compose (Material 3 1.5.0) | Flutter: community packages only. Web: none; Google's `material-web` is in maintenance mode, with no Expressive |
+
+  A client who asks for one of these on a stack without it gets the options (SKILL.md "Decisions"): the real system bars through platform views, a community package (check its licence and last release, and say it's unofficial), or a plain Material or Cupertino look. Record the pick.
 - **React Native:** `Platform.select` for differences, `react-native-safe-area-context` for insets, `BackHandler` only for unsaved work, and `I18nManager` for RTL.
 
 ## 8. Checking a screen against its platform
