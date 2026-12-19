@@ -15,6 +15,10 @@
 // above and below them, so there the piece stays inside the spots as they scroll by, and only its
 // view moves on. scenes.css sets this with --world-glide on the canvas: 1 glides, 0 stays.
 //
+// A page that swaps its content by script (a router, a curtain between pages) calls world.stop()
+// before the old content goes and world.start() once the new content is in. start() finds the
+// canvas and its spots again and loads the piece the canvas names.
+//
 // It draws only while something moves. Without WebGL, with reduced motion, or when three or the
 // model can't load, it draws nothing and the stills stay: an <img> in each spot, made from the
 // model with scripts/world-stills.mjs. While it draws, the stills make way.
@@ -24,14 +28,30 @@ const MOST_PIXELS = 2; // drawn pixels per CSS pixel, at most
 const CATCH_UP = 0.12; // seconds the view takes to come two thirds of the way to the scroll
 const FILL = 0.94; // share of its spot the piece fills at zoom 1
 
-const canvas = document.querySelector('canvas[data-world]');
-if (canvas) start(canvas);
+let running = null; // stops what the last start set up
+let drawnOn = null; // the canvas and drawing context the last start used
+function startWorld() {
+  stopWorld();
+  const canvas = document.querySelector('canvas[data-world]');
+  // The canvas of a page that was swapped out is let go now, so swaps never pile up drawings.
+  if (drawnOn && drawnOn.canvas !== canvas && !drawnOn.canvas.isConnected) drawnOn.gl.getExtension('WEBGL_lose_context')?.loseContext();
+  if (canvas) start(canvas);
+}
+function stopWorld() {
+  const end = running;
+  running = null;
+  end?.();
+}
+window.world = { start: startWorld, stop: stopWorld };
+startWorld();
 
 async function start(canvas) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const spots = [...document.querySelectorAll('[data-view]')];
   const stills = spots.flatMap((spot) => [...spot.querySelectorAll(':scope > img, :scope > picture')]);
-  let stopped = false;
+  // Every listener goes with this signal, so world.stop() lets all of them go at once.
+  const ac = new AbortController(), signal = ac.signal;
+  let stopped = false, pending = 0, watcher = null, renderer = null, scene = null;
   const off = (why) => {
     stopped = true;
     canvas.dataset.worldState = 'off';
@@ -39,9 +59,27 @@ async function start(canvas) {
     for (const still of stills) still.style.opacity = '';
     if (why) console.warn(`world.js: ${why}; the stills stay`);
   };
+  running = () => { // also ends a load that is still under way
+    off();
+    ac.abort();
+    cancelAnimationFrame(pending);
+    watcher?.disconnect();
+    delete canvas.world;
+    scene?.traverse((node) => {
+      node.geometry?.dispose();
+      for (const material of [node.material].flat()) {
+        if (!material) continue;
+        for (const value of Object.values(material)) if (value?.isTexture) value.dispose();
+        material.dispose();
+      }
+    });
+    scene?.environment?.dispose();
+    renderer?.dispose();
+  };
   if (calm.matches || !spots.length) return off();
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true });
   if (!gl) return off();
+  drawnOn = { canvas, gl };
   canvas.dataset.worldState = 'loading';
   canvas.style.opacity = '0';
 
@@ -66,7 +104,7 @@ async function start(canvas) {
   if (stopped) return;
 
   const piece = gltf.scene;
-  const scene = new THREE.Scene();
+  scene = new THREE.Scene();
   scene.add(piece);
   piece.updateMatrixWorld(true);
   const bounds = new THREE.Box3().setFromObject(piece, true);
@@ -84,7 +122,7 @@ async function start(canvas) {
     for (let i = 0; i < position.count; i += step) points.push(new THREE.Vector3().fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld));
   }
 
-  const renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true, alpha: true });
+  renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true, alpha: true });
   renderer.setClearColor(0x000000, 0);
   renderer.autoClear = false; // one clear a frame, then the piece in each box
   renderer.toneMapping = THREE.NeutralToneMapping; // keeps the piece's own colours
@@ -165,7 +203,7 @@ async function start(canvas) {
     };
   }
 
-  let pending = 0, last = 0, eased = null, frames = 0, ready = false, current = null;
+  let last = 0, eased = null, frames = 0, ready = false, current = null;
   let sizeW = 0, sizeH = 0, sizeR = 0, glide = true;
   // Draw the piece seen as `view` with its target at the middle of `box`, k CSS pixels per model
   // unit; clipped to the box when it stays in its spot.
@@ -226,11 +264,12 @@ async function start(canvas) {
     else last = 0;
   }
 
-  addEventListener('scroll', wake, { passive: true });
-  addEventListener('resize', wake);
-  new ResizeObserver(wake).observe(document.documentElement); // fonts and pictures move the spots
-  calm.addEventListener?.('change', () => { if (calm.matches) off(); });
-  canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); off('the drawing was lost'); });
+  addEventListener('scroll', wake, { passive: true, signal });
+  addEventListener('resize', wake, { signal });
+  watcher = new ResizeObserver(wake);
+  watcher.observe(document.documentElement); // fonts and pictures move the spots
+  calm.addEventListener?.('change', () => { if (calm.matches) off(); }, { signal });
+  canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); off('the drawing was lost'); }, { signal });
   canvas.world = {
     get view() { return current && { ...current }; },
     get frames() { return frames; },

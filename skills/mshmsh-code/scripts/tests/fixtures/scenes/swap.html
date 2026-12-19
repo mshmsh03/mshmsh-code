@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scenes test page: a page that swaps its content by script</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/assets/scenes/scenes.css">
+<style>
+  html { --ground: #101418; --text: #f2efe8; }
+  html[data-on-ground="day"] { --ground: #f2efe8; --text: #101418; }
+  html[data-on-ground="night"] { --ground: #0b1d2e; --text: #f2efe8; }
+  body { margin: 0; background: var(--ground); color: var(--text); font: 1.0625rem/1.5 system-ui, sans-serif; overflow-x: clip; }
+  h1, h2, h3, p, ul, ol { margin: 0; }
+  ul, ol { padding: 0; list-style: none; }
+  a, button { display: inline-block; min-height: 44px; padding: 12px 0; color: inherit; }
+  button { padding: 12px 16px; font: inherit; background: #f2efe8; color: #101418; border: 0; }
+  :focus-visible { outline: 2px solid #e9b44c; outline-offset: 4px; }
+  .skip { position: fixed; top: 8px; left: 8px; z-index: 5; padding: 12px 16px; background: #f2efe8; color: #101418; transform: translateY(-300%); }
+  .skip:focus { transform: none; }
+  /* A router's curtain: here a dot off screen, so only its transition counts. */
+  .curtain { position: fixed; top: 0; left: 0; width: 1px; height: 1px; transform: translateX(-10px); transition: transform .3s; pointer-events: none; }
+  .curtain.is-up { transform: translateX(-20px); }
+  .stage { padding: 2rem; }
+  h1, h2 { font-size: clamp(2.5rem, 9vw, 8rem); line-height: .9; }
+  .scenes [data-step] { opacity: 0; transition: opacity .2s; }
+  .scenes [data-step].is-on { opacity: 1; }
+  .panel { display: grid; align-content: center; padding: 2rem; }
+  .panel:nth-child(1) { background: #f2efe8; color: #101418; }
+  .panel:nth-child(2) { background: #7a1f1f; color: #f2efe8; }
+  .loaves .stage { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; padding-inline: 0; }
+  .loaves [data-track] { gap: 2rem; padding-inline: 2rem; }
+  .loaf { flex: 0 0 auto; width: min(70vw, 24rem); min-height: 12rem; padding: 1rem; background: #7a1f1f; color: #f2efe8; }
+  .night .stage { display: grid; align-content: end; justify-items: start; gap: 1rem; }
+  .night .stage > :not(video) { position: relative; } /* over the film */
+  .closing { padding: 4rem 2rem 2rem; }
+  .closing .word { font-size: 4rem; font-weight: 700; line-height: 1; letter-spacing: 2px; }
+  @media (prefers-reduced-motion: reduce) { .scenes [data-step] { transition: none; } }
+</style>
+<script>
+  // Every transition that starts while the self-check watches a swap.
+  window.swapTransitions = [];
+  addEventListener('transitionrun', (event) => { if (window.watching) swapTransitions.push({ target: event.target, name: event.propertyName }); }, true);
+</script>
+<script src="/assets/scenes/scenes.js" defer></script>
+</head>
+<body>
+<canvas data-field data-drift="0,1" aria-hidden="true" style="--field-ground: #101418; --field-a: #e9b44c; --field-b: #f2efe8"></canvas>
+<div class="curtain" aria-hidden="true"></div>
+<a class="skip" href="#main">Skip to content</a>
+<main id="main">
+  <section class="opening" data-scene data-rest="0" style="--len: .5" data-field-amount=".3">
+    <div class="stage">
+      <h1>Bakery on the corner</h1>
+      <p data-fill>Bread baked every morning.</p>
+      <a href="#a-loaves">See the breads</a>
+    </div>
+  </section>
+  <section id="a-loaves" class="loaves" data-scene style="--len: 1.5" data-ground="day">
+    <div class="stage">
+      <ul data-track>
+        <li class="loaf"><p>Samoon</p><a href="#a-loaves">Order samoon</a></li>
+        <li class="loaf"><p>Naan</p><a href="#a-loaves">Order naan</a></li>
+        <li class="loaf"><p>Kulicha</p><a href="#a-loaves">Order kulicha</a></li>
+        <li class="loaf"><p>Lavash</p><a href="#a-loaves">Order lavash</a></li>
+      </ul>
+    </div>
+  </section>
+  <section class="closing" data-scene="arrive"><p class="word" data-fit>Open every morning</p></section>
+</main>
+<template id="page-b">
+  <section class="opening" data-scene data-rest="0" style="--len: .5" data-field-amount="1" data-field-origin="0.2,1">
+    <div class="stage">
+      <h1>The menu</h1>
+      <p data-fill>Tea, bread and cheese until noon.</p>
+    </div>
+  </section>
+  <section id="b-steps" data-scene style="--len: 2">
+    <div class="stage">
+      <h2>Two plates</h2>
+      <ol>
+        <li data-step id="b-one"><h3>Breakfast</h3><a href="#b-one">Book breakfast</a></li>
+        <li data-step id="b-two"><h3>Lunch</h3><a href="#b-two">Book lunch</a></li>
+      </ol>
+    </div>
+  </section>
+  <section data-stack aria-label="How we cook">
+    <div class="panel"><h2>Slow fire</h2><p><a href="#b-steps">About the fire</a></p></div>
+    <div class="panel"><h2>Clay pots</h2><p><a href="#b-steps">About the pots</a></p></div>
+  </section>
+  <section id="b-plates" class="loaves" data-scene style="--len: 1.5">
+    <div class="stage">
+      <ul data-track>
+        <li class="loaf"><h3>Plate one</h3><a href="#b-plates">Order plate one</a></li>
+        <li class="loaf"><h3>Plate two</h3><a href="#b-plates">Order plate two</a></li>
+        <li class="loaf"><h3>Plate three</h3><a href="#b-plates">Order plate three</a></li>
+        <li class="loaf"><h3>Plate four</h3><a href="#b-plates">Order plate four</a></li>
+      </ul>
+    </div>
+  </section>
+  <section class="night" data-ground="night" data-scene data-rest="0" style="--len: .5">
+    <div class="stage">
+      <video data-scene-video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+      <p>Open late on Fridays</p>
+      <button type="button" data-video-toggle>Pause video</button>
+    </div>
+  </section>
+  <section class="closing" data-scene="arrive"><p class="word" data-fit>Come hungry</p></section>
+</template>
+<script>
+  // The page checks itself: ui-check reports a console error as a FAIL, which fails scenes.test.mjs.
+  // It loads page A, then swaps in page B the way a router does (no reload) and checks that the
+  // scenes let go of page A and take over page B.
+  addEventListener('load', async () => {
+    const say = (ok, what) => { if (!ok) console.error('scenes swap self-check: ' + what); };
+    const html = document.documentElement, main = document.getElementById('main');
+    if (matchMedia('(prefers-reduced-motion: reduce), (max-height: 28rem)').matches) { html.dataset.selfCheck = 'done'; return; }
+    const frames = (n) => new Promise((done) => { const next = () => (n-- > 0 ? requestAnimationFrame(next) : done()); next(); });
+    const settle = () => frames(2).then(() => new Promise((done) => setTimeout(done, 80)));
+    const top = (el) => el.getBoundingClientRect().top + scrollY;
+    const shown = (el) => { // on screen and nothing over it
+      const box = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      return box.top >= 0 && box.bottom <= innerHeight && box.left >= 0 && box.right <= innerWidth && Boolean(hit) && (hit === el || el.contains(hit));
+    };
+    await document.fonts.ready;
+    await settle();
+    const tall = innerHeight;
+
+    // Page A, as loaded.
+    const oldScene = document.getElementById('a-loaves'), oldTrack = oldScene.querySelector('[data-track]');
+    scrollTo(0, top(oldScene) + (oldScene.offsetHeight - tall) / 2); await settle();
+    const oldP = oldScene.style.getPropertyValue('--p'), oldSlide = oldTrack.style.getPropertyValue('--slide');
+    say(Math.abs(parseFloat(oldP) - 0.5) < 0.1, `page A: the track scene is at ${oldP} halfway through`);
+    say(html.dataset.onGround === 'day', 'page A: the ground was not named');
+
+    const api = window.scenes;
+    if (typeof api?.start !== 'function' || typeof api?.stop !== 'function') {
+      say(false, 'scenes.js has no scenes.start() and scenes.stop(), so a page that swaps its content by script cannot restart its scenes');
+      html.dataset.selfCheck = 'done';
+      return;
+    }
+
+    // The swap, as a router does it: stop, put the new page in, start, and lift the curtain.
+    api.stop();
+    say(!('onGround' in html.dataset), "scenes.stop() left the old page's ground named");
+    window.watching = true;
+    main.replaceChildren(document.getElementById('page-b').content.cloneNode(true));
+    scrollTo(0, 0);
+    api.start();
+    api.start(); // once more, as a router that also starts on every page might
+    const curtain = document.querySelector('.curtain');
+    curtain.classList.add('is-up');
+    await frames(3);
+    window.watching = false;
+    const inPage = swapTransitions.filter((t) => main.contains(t.target)).map((t) => t.name);
+    say(inPage.length === 0, `transitions ran while scenes.js took over the new page: ${inPage.join(', ')}`);
+    say(swapTransitions.some((t) => t.target === curtain), "the router's own curtain did not move: scenes.start() stopped its transition");
+    await settle();
+
+    // Page A is let go: scrolling and resizing no longer touch it.
+    dispatchEvent(new Event('resize'));
+    scrollTo(0, 300); await settle();
+    scrollTo(0, 0); await settle();
+    say(oldScene.style.getPropertyValue('--p') === oldP, `page A's scene still moves after scenes.stop() (--p ${oldP} became ${oldScene.style.getPropertyValue('--p')})`);
+    say(oldTrack.style.getPropertyValue('--slide') === oldSlide, `page A's track is still measured after scenes.stop() (--slide ${oldSlide} became ${oldTrack.style.getPropertyValue('--slide')})`);
+
+    // Page B works, once.
+    const fill = main.querySelector('[data-fill]');
+    say(fill.querySelectorAll('span').length === 6 && fill.style.getPropertyValue('--n') === '6', `page B's [data-fill] is not split into its 6 words once (${fill.querySelectorAll('span').length} spans, --n ${fill.style.getPropertyValue('--n')})`);
+    const steps = document.getElementById('b-steps');
+    scrollTo(0, top(steps)); await settle();
+    say(parseFloat(steps.style.getPropertyValue('--p')) < 0.05, `page B's steps scene starts at ${steps.style.getPropertyValue('--p')}`);
+    say(steps.querySelector('#b-one').classList.contains('is-on') && !steps.querySelector('#b-two').classList.contains('is-on'), "page B's first step is not the one on");
+    scrollTo(0, top(steps) + steps.offsetHeight - tall); await settle();
+    say(parseFloat(steps.style.getPropertyValue('--p')) > 0.95, `page B's steps scene ends at ${steps.style.getPropertyValue('--p')}`);
+    say(steps.querySelector('#b-two').classList.contains('is-on') && !steps.querySelector('#b-one').classList.contains('is-on'), "page B's steps did not move on");
+    const breakfast = steps.querySelector('#b-one a');
+    breakfast.focus(); await settle();
+    say(shown(breakfast) && steps.querySelector('#b-one').classList.contains('is-on'), '"Book breakfast" is hidden when it has focus');
+
+    const panels = [...main.querySelector('[data-stack]').children];
+    say(panels.every((panel) => panel.style.getPropertyValue('--stick') !== ''), "page B's stack panels were not measured");
+    scrollTo(0, top(panels[0].parentElement) + panels[0].offsetHeight * 0.8); await settle();
+    const fire = panels[0].querySelector('a');
+    say(!shown(fire), 'the test did not cover the first panel');
+    fire.focus(); await settle();
+    say(shown(fire), "a link in a covered stack panel of page B stays covered when it has focus");
+
+    const track = main.querySelector('[data-track]'), plates = track.closest('[data-scene]');
+    scrollTo(0, top(plates) - tall * 0.9); await settle();
+    say(Math.abs(parseFloat(track.style.getPropertyValue('--slide')) + track.scrollWidth - track.parentElement.clientWidth) < 2, `page B's track was not measured (--slide ${track.style.getPropertyValue('--slide')})`);
+
+    const night = main.querySelector('[data-ground]');
+    scrollTo(0, top(night) + night.offsetHeight / 2 - tall / 2); await settle();
+    say(html.dataset.onGround === 'night', `page B's ground was not named (${html.dataset.onGround})`);
+
+    const word = main.querySelector('[data-fit]');
+    scrollTo(0, top(word)); await settle();
+    say(word.children.length === 1 && word.firstElementChild.children.length === 0, "page B's fitted line was wrapped more than once");
+    say(Math.abs(word.firstElementChild.offsetWidth / word.clientWidth - 1) < 0.012, `page B's fitted line does not run the width of its box (${(word.firstElementChild.offsetWidth / word.clientWidth * 100).toFixed(1)}%)`);
+
+    const toggle = main.querySelector('[data-video-toggle]');
+    toggle.click(); // the visitor stops the video
+    api.start();
+    say(toggle.textContent === 'Play video', `a restart forgot that the visitor stopped the video (the button says "${toggle.textContent}")`);
+    toggle.click();
+
+    // Started twice, stopped once: nothing is left running.
+    api.start(); api.start();
+    scrollTo(0, top(steps) + (steps.offsetHeight - tall) / 2); await settle();
+    const p = steps.style.getPropertyValue('--p');
+    api.stop();
+    scrollTo(0, top(steps) + steps.offsetHeight - tall); await settle();
+    say(steps.style.getPropertyValue('--p') === p, `a scene still moves after scenes.stop() (--p ${p} became ${steps.style.getPropertyValue('--p')})`);
+    api.start();
+
+    document.body.tabIndex = -1; // hand the keyboard back at the top of the page
+    document.body.focus();
+    document.body.removeAttribute('tabindex');
+    scrollTo(0, 0); await settle();
+    html.dataset.selfCheck = 'done';
+  });
+</script>
+</body>
+</html>

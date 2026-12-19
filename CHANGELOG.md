@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.11.0 (2026-12-19)
+
+Scenes and the 3D piece keep working on a site that swaps its pages by script. A test build of a three-page site with a curtain between the pages (the 2.10.0 test round) had to rewrite `scenes.js` into a function it could start again, because the file ran once on load and never let go: on page 2 nothing moved, and page 1's listeners stayed behind.
+
+- `scenes.js` gives `scenes.stop()` and `scenes.start()`. `stop()` lets go of every listener, observer and frame the page set up, and of the field's drawing, and forgets the ground's name. `start()` stops the last run, then takes over the content on the page now. It holds only the new page's scenes still for two frames, so a router's own curtain keeps its transition; a fitted line or a filled-in sentence is never wrapped twice; a video the visitor stopped stays stopped; the field carries on from where it was. A field canvas that was swapped out is let go at the next start, so swaps never pile up drawings.
+- `world.js` gives `world.stop()` and `world.start()` the same way. `stop()` also frees the model and the renderer, and a load still under way ends where it is.
+- `web-scenes.md` §3 says when to call them (Barba hooks, the browser's own page swap), §12 points there, and `web.md` §5 says a site that swaps pages restarts its scenes.
+- Tests: a new test page (`swap.html`) loads one page, swaps in a second the way a router does, and checks that the first is let go and the second works: progress, steps, fills, fitted type, stacks, tracks, grounds, focus, the video choice and the curtain's own transition. `world.html?swap` counts world.js's listeners and checks the piece moves to the new spots. Both failed before the change. Wrong versions planted on purpose, 8 in `scenes.js` and 4 in `world.js` (a stop that keeps the listeners or the observers, a start that doesn't stop the last run, a whole page held still, and others), were each caught.
+
 ## 2.10.1 (2026-12-19)
 
 - `ui-check.mjs` called an ordinary date field a keyboard trap. Chrome stops on each part of a date or time field (month, day, year, then the picker button) before focus moves on: 4 Tab presses for a date, 9 for a date and time to the millisecond. The check called any control that kept focus for 3 presses a trap. A date or time field may now keep focus for 12 presses before it counts as one. Found by a test build of a restaurant site: its booking form got the FAIL, and the builder had to prove by hand that it was false.

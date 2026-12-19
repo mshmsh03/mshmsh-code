@@ -39,6 +39,26 @@
     window.matchMedia = (query) => (/prefers-reduced-motion:\s*reduce/.test(query) ? media('all') : media(query));
   }
   if (ask.has('dpr')) Object.defineProperty(window, 'devicePixelRatio', { get: () => Number(ask.get('dpr')) });
+  // ?swap counts the listeners world.js has on the page now: added from world.js, not yet removed.
+  if (ask.has('swap')) {
+    window.worldListeners = new Set();
+    const add = EventTarget.prototype.addEventListener, remove = EventTarget.prototype.removeEventListener;
+    const capture = (options) => Boolean(typeof options === 'object' ? options?.capture : options);
+    const find = (target, type, fn, options) => [...worldListeners].find((l) => l.target === target && l.type === type && l.fn === fn && l.capture === capture(options));
+    EventTarget.prototype.addEventListener = function (type, fn, options) {
+      if (fn && /world\.js/.test(new Error().stack) && !find(this, type, fn, options) && !options?.signal?.aborted) {
+        const entry = { target: this, type, fn, capture: capture(options) };
+        worldListeners.add(entry);
+        if (options?.signal) add.call(options.signal, 'abort', () => worldListeners.delete(entry)); // not counted itself
+      }
+      return add.call(this, type, fn, options);
+    };
+    EventTarget.prototype.removeEventListener = function (type, fn, options) {
+      const entry = find(this, type, fn, options);
+      if (entry) worldListeners.delete(entry);
+      return remove.call(this, type, fn, options);
+    };
+  }
 </script>
 <script type="module" src="/assets/scenes/world.js"></script>
 </head>
@@ -59,7 +79,68 @@
     <div class="spot" data-view="turn: 250; tilt: 0"></div>
   </section>
 </main>
+<template id="page-b">
+  <section>
+    <div class="spot" data-view="turn: 200; tilt: 15"><img alt="The jug from behind" width="300" height="400" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 8'%3E%3Cpath d='M2 1h2v1l1 2-1 3H2L1 4l1-2z' fill='%23c9a227'/%3E%3C/svg%3E"></div>
+    <div><h1>The workshop</h1><p>Open to visitors on Fridays. <a href="#visit">Book a visit</a></p></div>
+  </section>
+  <section id="visit">
+    <div><h2>Visit</h2><p>The old bazaar, Erbil.</p></div>
+    <div class="spot" data-view="turn: 60; tilt: 30; zoom: 1.6; at: .4"></div>
+  </section>
+</template>
 <script>
+  // With ?swap the page loads, then swaps its content the way a router does (no reload): world.stop(),
+  // new sections with their own spots, world.start(). The piece must move to the new spots, and the
+  // old world must let go of the page.
+  if (ask.has('swap')) addEventListener('load', async () => {
+    const say = (ok, what) => { if (!ok) console.error(`world swap self-check (${innerWidth}x${innerHeight}): ${what}`); };
+    const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+    let finished = false;
+    setTimeout(() => say(finished, "the swap check didn't finish within 14 s"), 14000);
+    const done = () => { finished = true; document.documentElement.dataset.selfCheck = 'done'; };
+    const canvas = document.querySelector('canvas[data-world]');
+    const loaded = async () => { for (let i = 0; i < 200 && !['ready', 'off'].includes(canvas.dataset.worldState); i++) await pause(100); };
+    const settle = async (world) => { await pause(150); for (let i = 0; i < 80 && world.drawing; i++) await pause(50); await pause(100); };
+    const near = (a, b, by) => Math.abs(a - b) <= by;
+    await loaded();
+    say(canvas.dataset.worldState === 'ready', `page A: the world never got ready (it says "${canvas.dataset.worldState}")`);
+    const api = window.world;
+    if (typeof api?.start !== 'function' || typeof api?.stop !== 'function') {
+      say(false, 'world.js has no world.start() and world.stop(), so a page that swaps its content by script cannot move the piece to its new spots');
+      return done();
+    }
+    const one = worldListeners.size; // what one running world has
+    say(one > 0, 'the test sees none of the listeners world.js added');
+    const old = canvas.world, oldFrames = old.frames;
+    api.stop();
+    say(worldListeners.size === 0, `world.stop() leaves ${worldListeners.size} listeners on the page`);
+    say(!canvas.world && canvas.dataset.worldState === 'off', `after world.stop() the canvas says "${canvas.dataset.worldState}" and ${canvas.world ? 'still has' : 'has no'} world object`);
+    scrollTo(0, 400); await pause(300); scrollTo(0, 0); await pause(300);
+    say(old.frames === oldFrames, `page A's world still draws after world.stop() (${old.frames - oldFrames} frames)`);
+
+    document.getElementById('main').replaceChildren(document.getElementById('page-b').content.cloneNode(true));
+    api.start();
+    api.start(); // once more, as a router that also starts on every page might
+    await loaded();
+    say(canvas.dataset.worldState === 'ready', `page B: the world never got ready (it says "${canvas.dataset.worldState}")`);
+    await pause(500); // a first start that was not stopped would be done loading by now too
+    say(worldListeners.size === one, `after two starts world.js has ${worldListeners.size} listeners on the page; one running world has ${one}`);
+    const world = canvas.world;
+    if (!world) { say(false, 'page B: no world object on the canvas'); return done(); }
+    const spots = [...document.querySelectorAll('[data-view]')];
+    say(world.spots.length === 2 && world.spots.every((s) => spots.includes(s.el)), `the piece rests in ${world.spots.length} spots, not in page B's 2`);
+    scrollTo(0, 0); await settle(world);
+    say(near(world.view.turn, 200, 1) && near(world.view.tilt, 15, 1), `at page B's first spot the view is ${JSON.stringify(world.view)}`);
+    await pause(1400);
+    say(parseFloat(getComputedStyle(spots[0].querySelector('img')).opacity) < 0.05, "page B's still does not make way for the drawn piece");
+    scrollTo(0, world.spots[1].rest); await settle(world);
+    const v = world.view;
+    say(near(v.turn, 60, 1) && near(v.tilt, 30, 1) && near(v.zoom, 1.6, 0.01) && near(v.at, 0.4, 0.01), `at page B's second spot the view is ${JSON.stringify(v)}`);
+    scrollTo(0, 0); await settle(world);
+    done();
+  });
+
   // With ?check the page checks itself and logs a console error when the world is wrong, which
   // ui-check counts as a FAIL. world.test.mjs opens it on a laptop, and worlds.html opens it in frames.
   if (ask.has('check')) addEventListener('load', async () => {

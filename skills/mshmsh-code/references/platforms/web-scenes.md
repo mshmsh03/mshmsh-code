@@ -74,6 +74,14 @@ Load `scenes.css` before the page's own stylesheet and `<script src="scenes.js" 
 - On a screen under 28rem tall (a phone on its side, a laptop zoomed to 200%) a pinned stage would cut off its own content, so the page is laid out the same flat way. The field and the video still move there.
 - The page's own CSS for stills uses the same condition: `@media (prefers-reduced-motion: reduce), (max-height: 28rem)`.
 - Every part is switched on by an attribute. A page uses the ones its content calls for and ignores the rest.
+- **A page that swaps its content by script** (a router, a curtain between pages, Barba, Swup) restarts the scenes on every swap, Back and Forward included: `scenes.stop()` before the old content goes, `scenes.start()` once the new content is in. Without it the new page's scenes never move, and the old page's listeners stay behind. `start()` takes over only the new page's scenes, so the router's own curtain keeps its transition. A video the visitor stopped stays stopped, and the field carries on from where it was. `world.js` (§12) has the same pair, `world.stop()` and `world.start()`.
+
+  ```js
+  // Barba: before the old page leaves, and after the new one is in.
+  barba.hooks.beforeLeave(() => { scenes.stop(); window.world?.stop(); });
+  barba.hooks.after(() => { scenes.start(); window.world?.start(); });
+  // The browser's own page swap: document.startViewTransition(() => { scenes.stop(); swap(); scenes.start(); });
+  ```
 
 ## 4. Scenes and `--p`
 
@@ -408,5 +416,6 @@ When the client has a 3D model of something they make or sell (a scan, a CAD exp
 - **Its light** is a room for the piece to reflect, which metal needs or it shows black. The tone mapping keeps the model's own colours. For another mood, change those two lines in `world.js`: `ACESFilmicToneMapping` gives more contrast.
 - **Pin three.js** to one version, the one this was tested with: `@0.187.0`, never `@latest`. The map loads its `.min.js` files, 0.8 MB where the plain ones weigh 2.1 MB. Keep its middle line: `three.module.min.js` asks for the plain `three.core.js` by name, and that line hands it the small one. To host three.js on the site, copy `build/three.module.min.js`, `build/three.core.min.js` and the four files under `examples/jsm/` that `world.js` imports (`loaders/GLTFLoader.js`, `utils/BufferGeometryUtils.js`, `utils/SkeletonUtils.js`, `environments/RoomEnvironment.js`), keep their folders, and point all three lines of the map at them.
 - **What it costs:** one WebGL context, at most 2 pixels per CSS pixel, nothing drawn when the scroll stops. `data-world-state` on the canvas says `loading`, `ready` or `off`.
+- **Pages swapped by script:** `world.stop()` before the old content goes, `world.start()` once the new content is in (§3). It finds the canvas and the spots again and loads the piece the canvas names.
 
 **Check it.** Serve the folder (`npx serve`, or `python3 -m http.server`), because modules don't load from a file. Screenshot each spot at rest and halfway between two, at 390 and 1440 px wide: at rest the piece sits whole in its spot, and on the phone it never covers text. Then once with reduced motion on and once with WebGL off (Chrome's `--disable-webgl`): the stills show and nothing downloads three.js. `scripts/ui-check.mjs` checks the rest. A headless browser may draw it in software, so say that the frame rate on a phone is unchecked.

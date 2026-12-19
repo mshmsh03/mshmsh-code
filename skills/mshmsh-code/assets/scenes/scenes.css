@@ -5,6 +5,14 @@
 /* While scenes.js takes over a page already drawn without it, nothing transitions, or a section
    would fade from its still look into its scene. scenes.js adds .scenes-settled two frames later. */
 .scenes:not(.scenes-settled) :is(*, *::before, *::after) { transition: none !important; }
+/* After a page swap, scenes.start() holds only the new page's scenes still for those two frames
+   (data-scenes-new), so a router's own curtain keeps its transition. */
+.scenes [data-scenes-new],
+.scenes [data-scenes-new]::before,
+.scenes [data-scenes-new]::after,
+.scenes [data-scenes-new] *,
+.scenes [data-scenes-new] *::before,
+.scenes [data-scenes-new] *::after { transition: none !important; }
 
 /* --p is a scene's progress, 0 to 1. Without the script it holds the scene's finished still. */
 [data-scene] { --p: 1; }

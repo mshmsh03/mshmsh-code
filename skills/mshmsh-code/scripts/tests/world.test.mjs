@@ -139,6 +139,8 @@ const base = `http://127.0.0.1:${server.address().port}/scripts/tests/fixtures/s
 const pages = [
   { file: "world.html?check", wait: 12000, stops: ["Skip to content", "Order a jug"] },
   { file: "worlds.html", wait: 40000, stops: [] }, // its frames run one after another; it reports at 36 s
+  // A page that swaps its content by script: world.stop(), new spots, world.start().
+  { file: "world.html?swap", wait: 15000, stops: ["Skip to content", "Book a visit"] },
 ];
 
 try {
