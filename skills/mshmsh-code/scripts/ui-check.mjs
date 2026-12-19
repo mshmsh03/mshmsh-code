@@ -5,7 +5,8 @@
 // at 320 px and at the widths between the phone and the desktop (360 to 1024), text cut off on a
 // phone held sideways or under the text spacing some readers set, text that can't reach twice
 // its size even at 500% zoom, small targets, number fields that lose what people type, and accessibility with
-// axe-core, checked again in dark mode when the page has one. No dependencies: it drives the
+// axe-core, checked again in dark mode when the page has one. It also counts the craft signs on each page
+// and across pages: font sizes, weights, spacing off a 4 px scale, corners, button heights, colours. No dependencies: it drives the
 // browser over the DevTools protocol (needs Node 22+). With no axe-core in the project it fetches
 // axe-core's own file once from jsDelivr, at the version pinned below, and runs it only if its
 // SHA-256 matches (--no-axe: nothing is fetched, only the basic checks run).
@@ -814,8 +815,62 @@ function pageHelpers() {
     return out;
   };
 
+  // The craft pass: what a page is built from, counted on the rendered page (visible elements,
+  // decoration hidden from screen readers left out). Spacing is checked against a 4 px scale (2 px
+  // steps below 16); a value that changes between two desktop widths (clamp(), vw, %) follows the
+  // screen on purpose and isn't counted. `narrow` holds the spacing measured at the narrower width,
+  // keyed by each element's place in the document, which a resize doesn't change.
+  const craft = (narrow) => {
+    const all = [...document.body.querySelectorAll("*")];
+    const sizes = new Set(), weights = new Set(), lines = new Set(), colours = new Set(), radii = new Set(), buttons = new Set();
+    const spacingNow = {};
+    const off = [];
+    let onScale = 0, offScale = 0, transitionAll = 0, willChange = 0;
+    all.forEach((el, i) => {
+      if (el.closest("svg, math, script, style, noscript, template, [aria-hidden='true']") || !visible(el)) return;
+      const s = css(el);
+      if ([...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) {
+        const size = parseFloat(s.fontSize);
+        sizes.add(Math.round(size * 2) / 2);
+        weights.add(s.fontWeight);
+        lines.add(s.lineHeight === "normal" ? "normal" : (Math.round((parseFloat(s.lineHeight) / size) * 20) / 20).toFixed(2));
+        colours.add(s.color);
+      }
+      const r = el.getBoundingClientRect();
+      for (const corner of ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius"]) {
+        const v = parseFloat(s[corner]);
+        if (v) radii.add(v >= Math.min(r.width, r.height) / 2 - 0.5 ? "round" : Math.round(v));
+      }
+      if (el.matches('button, input[type="submit"], input[type="button"], input[type="reset"], [role="button"], a[class*="btn"], a[class*="button"]')) buttons.add(Math.round(r.height));
+      const props = ["marginTop", "marginBottom", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft"];
+      if (/flex|grid/.test(s.display)) props.push("rowGap", "columnGap");
+      for (const prop of props) {
+        const v = parseFloat(s[prop]);
+        if (!(v > 0)) continue;
+        spacingNow[i + prop] = v;
+        if (narrow && narrow[i + prop] !== undefined && Math.abs(narrow[i + prop] - v) > 0.5) continue;
+        const step = v < 16 ? 2 : 4;
+        if (Math.abs(v / step - Math.round(v / step)) * step < 0.3) onScale++;
+        else {
+          offScale++;
+          const where = `${sel(el)} ${prop.replace(/([A-Z])/g, "-$1").toLowerCase()} ${Math.round(v * 10) / 10}`;
+          if (off.length < 3 && !off.some((o) => o.startsWith(sel(el)))) off.push(where);
+        }
+      }
+      if (parseFloat(s.transitionDuration) > 0 && /(^|,\s*)all\b/.test(s.transitionProperty)) transitionAll++;
+      if (s.willChange && s.willChange !== "auto") willChange++;
+    });
+    const sorted = (set) => [...set].sort((a, b) => (typeof a === "number" ? a : Infinity) - (typeof b === "number" ? b : Infinity) || String(a).localeCompare(String(b)));
+    return {
+      sizes: sorted(sizes), weights: sorted(new Set([...weights].map(Number))), lineHeights: sorted(lines), textColours: colours.size,
+      radii: sorted(radii), buttonHeights: sorted(buttons),
+      spacingOnScale: onScale + offScale ? Math.round((onScale / (onScale + offScale)) * 100) : 100, spacingCounted: onScale + offScale, offScale: off,
+      transitionAll, willChange, spacingNow,
+    };
+  };
+
   window.__uic = {
-    clipped, spacing, textSizes,
+    clipped, spacing, textSizes, craft,
     links,
     controls: () => controls().map(({ el, ...rest }, i) => ({ ...rest, i })),
     prepare, startWatch, effects, noise, hasCanvas, kbStart, kbStep, kbUnreached, basic, contrastCheck, colours, numberFields, settleAll, axeRun, targets, overflow,
@@ -934,6 +989,8 @@ class Page {
   phone() { return this.send("Emulation.setDeviceMetricsOverride", { width: 320, height: 720, deviceScaleFactor: 2, mobile: true }); }
   // A width between the phone and the desktop: phones and tablets below 1024, a laptop from there.
   at(width) { return this.send("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: width < 1024 ? 2 : 1, mobile: width < 1024 }); }
+  // The desktop a little narrower, to tell spacing that follows the screen width from fixed spacing.
+  narrower() { return this.send("Emulation.setDeviceMetricsOverride", { width: Math.round(this.opts.width * 0.85), height: 800, deviceScaleFactor: 1, mobile: false }); }
   // A phone held sideways.
   landscape() { return this.send("Emulation.setDeviceMetricsOverride", { width: 844, height: 390, deviceScaleFactor: 2, mobile: true }); }
   // The desktop at 500% zoom, the most browsers allow: a fifth of the CSS width, each CSS pixel
@@ -1292,10 +1349,63 @@ async function checkPage(page, url, ctx) {
   }
   await page.desktop();
   await sleep(150);
+  pageRecord.craft = await craftPass(page, add);
   await viewChecks(page, add, over);
 
   if (ctx.opts.click) await pressAll(page, url, add, ctx, pageRecord);
   return { pageRecord, links };
+}
+
+// The craft pass: the counts that tell a page built from a small system from one built without
+// one. The lines are working rules (from the 2026 design research, loosened after measuring seven
+// test builds), not standards, so a page over them is a WARN, never a FAIL. Spacing is judged only
+// on a page with at least 12 fixed values. Leaves the desktop view.
+const CRAFT = { sizes: 8, closeSteps: 3, weights: 4, lineHeights: 6, colours: 6, radii: 3, buttons: 3, onScale: 85, spacingSample: 12, willChange: 2 };
+async function craftPass(page, add) {
+  await page.narrower();
+  await sleep(200);
+  const narrow = (await page.evalSafe("__uic.craft(null)"))?.spacingNow || {};
+  await page.desktop();
+  await sleep(200);
+  const c = await page.evalSafe(`__uic.craft(${JSON.stringify(narrow)})`);
+  if (!c) return null;
+  delete c.spacingNow;
+  const nums = c.sizes.filter((x) => x <= 40);
+  c.closeSteps = nums.slice(1).map((x, i) => [nums[i], x]).filter(([a, b]) => b / a < 1.1).map(([a, b]) => `${a}/${b}`);
+  const type = [];
+  if (c.sizes.length > CRAFT.sizes || c.closeSteps.length >= CRAFT.closeSteps) {
+    type.push(`${c.sizes.length} font sizes (${c.sizes.join(", ")} px)${c.closeSteps.length ? `, ${c.closeSteps.length} of them steps too close to read as levels (${c.closeSteps.join(", ")})` : ""}: use 6 to 8 sizes, each step about 1.2 times the last`);
+  }
+  if (c.weights.length > CRAFT.weights) type.push(`${c.weights.length} font weights (${c.weights.join(", ")}): keep 3, at most 4`);
+  if (c.lineHeights.length > CRAFT.lineHeights) type.push(`${c.lineHeights.length} line heights (${c.lineHeights.join(", ")}): one for body text, one for headings, one for Arabic script`);
+  if (type.length) add({ level: "WARN", id: "craft-type", name: "", selector: "", detail: type.join("; ") });
+  if (c.spacingCounted >= CRAFT.spacingSample && c.spacingOnScale < CRAFT.onScale) add({ level: "WARN", id: "craft-spacing", name: "", selector: "", detail: `${c.spacingOnScale}% of fixed margins, paddings and gaps are on a 4 px scale (off it: ${c.offScale.join(", ")}): take spacing from one scale (4, 8, 12, 16, 24, 32, 48, 64), or make it follow the screen with clamp()` });
+  const shape = [];
+  const corners = c.radii.filter((x) => x !== "round");
+  if (corners.length > CRAFT.radii) shape.push(`${corners.length} corner roundings (${corners.join(", ")} px): keep 2 or 3, and an inner corner equal to the outer one minus the padding`);
+  if (c.buttonHeights.length > CRAFT.buttons) shape.push(`${c.buttonHeights.length} button heights (${c.buttonHeights.join(", ")} px): keep a small, a normal and a large one at most`);
+  if (shape.length) add({ level: "WARN", id: "craft-shape", name: "", selector: "", detail: shape.join("; ") });
+  if (c.textColours > CRAFT.colours) add({ level: "WARN", id: "craft-colour", name: "", selector: "", detail: `text in ${c.textColours} colours: keep a primary, a secondary and an accent text colour, with links and errors on top` });
+  const motion = [];
+  if (c.transitionAll) motion.push(`${c.transitionAll} element${c.transitionAll === 1 ? "" : "s"} with transition: all, which animates every property that changes, layout included: name the properties (transition: background-color 0.2s, transform 0.2s)`);
+  if (c.willChange > CRAFT.willChange) motion.push(`will-change on ${c.willChange} elements: each holds a layer in memory; keep it for an element about to move, and take it off after`);
+  if (motion.length) add({ level: "WARN", id: "craft-motion", name: "", selector: "", detail: motion.join("; ") });
+  return c;
+}
+
+// The same parts should look the same on every page: corner roundings and button heights across
+// the pages checked, reported once for the site.
+function craftAcrossPages(pages, add) {
+  const checked = pages.filter((p) => p.craft);
+  if (checked.length < 2) return;
+  const union = (key) => [...new Set(checked.flatMap((p) => p.craft[key]).filter((x) => x !== "round"))].sort((a, b) => a - b);
+  const differ = (key) => new Set(checked.map((p) => JSON.stringify(p.craft[key]))).size > 1;
+  const out = [];
+  const corners = union("radii");
+  if (differ("radii") && corners.length > CRAFT.radii) out.push(`corner roundings differ from page to page: ${corners.join(", ")} px in all`);
+  const heights = union("buttonHeights");
+  if (differ("buttonHeights") && heights.length > CRAFT.buttons) out.push(`button heights differ from page to page: ${heights.join(", ")} px in all`);
+  if (out.length) add({ level: "WARN", id: "craft-pages", page: "(site)", name: "", selector: "", detail: `${out.join("; ")}: the same part should look the same on every page; take these from shared variables` });
 }
 
 // Text a reader loses in three common situations, each compared with the desktop view so a box
@@ -1396,6 +1506,7 @@ async function main() {
         }
       }
     }
+    craftAcrossPages(pages, ctx.add);
     for (const [href, from] of linkTargets) {
       const status = await linkStatus(href);
       if (!status.ok) ctx.add({ level: "FAIL", id: "broken-link", page: from.page, name: from.name, selector: from.selector, detail: `goes to ${short(href, start)}, which ${status.detail}` });
@@ -1440,6 +1551,11 @@ async function main() {
     for (const p of pages) {
       const names = p.keyboard.slice(0, 15).map((s) => (s.name ? `"${s.name}"` : `(no name) ${s.selector}`));
       out.push(`Keyboard on ${p.page}: ${p.keyboard.length} Tab stop${p.keyboard.length === 1 ? "" : "s"}${names.length ? `: ${names.join(", ")}${p.keyboard.length > 15 ? ", …" : ""}` : ""}`);
+    }
+    for (const p of pages) {
+      if (!p.craft) continue;
+      const c = p.craft;
+      out.push(`Craft on ${p.page}: ${c.sizes.length} font sizes, ${c.weights.length} weights, ${c.lineHeights.length} line heights, ${c.textColours} text colours, corners ${c.radii.join("/") || "none"}, buttons ${c.buttonHeights.join("/") || "none"} px, ${c.spacingOnScale}% of spacing on a 4 px scale`);
     }
     out.push(`Checked ${summary.pages} page${summary.pages === 1 ? "" : "s"}, ${summary.linksChecked} same-site links (not followed: ${summary.externalLinksNotChecked} to other sites, ${summary.otherLinksNotChecked} phone, mail or app links), pressed ${summary.pressed} controls.`);
     out.push(`Result: ${summary.fail} FAIL, ${summary.warn} WARN, ${summary.unverified} UNVERIFIED.`);

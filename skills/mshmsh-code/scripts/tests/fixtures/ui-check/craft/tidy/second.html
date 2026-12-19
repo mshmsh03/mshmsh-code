@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nan u Chai: menu</title>
+<style>
+  body { margin: 0; font: 400 16px/1.5 system-ui, sans-serif; color: #1a1a1a; background: #fff; }
+  header { padding: 16px 24px; display: flex; gap: 16px; }
+  header a { color: #1a1a1a; }
+  section { padding: clamp(2rem, 1rem + 4vw, 6rem) 24px; }
+  h1 { font-size: 40px; font-weight: 700; line-height: 1.2; margin: 0 0 16px; }
+  h2 { font-size: 28px; font-weight: 700; line-height: 1.2; margin: 32px 0 16px; }
+  h3 { font-size: 20px; font-weight: 700; line-height: 1.2; margin: 0 0 8px; }
+  .card { border: 1px solid #767676; border-radius: 8px; padding: 24px; margin: 0 0 16px; }
+  .card p { margin: 0; }
+  .meta { font-size: 14px; color: #4d4d4d; }
+  button { font: inherit; padding: 12px 24px; border-radius: 999px; border: 1px solid #1a1a1a; background: #fff; color: #1a1a1a; transition: background-color 0.2s; }
+  .photo { width: 96px; height: 64px; border-radius: 12px; background: #d9d4c7; margin: 0 0 16px; }
+  .deco { font-size: 15px; font-weight: 300; color: #8a8a8a; }
+  .deco b { font-size: 21px; font-weight: 300; }
+  .deco span { font-size: 17px; }
+  input { font: inherit; padding: 8px 12px; border-radius: 4px; border: 1px solid #767676; }
+</style>
+</head>
+<body>
+<header><a href="index.html">Home</a><a href="second.html">Menu</a></header>
+<main>
+<section>
+<h1>Our menu</h1>
+<p>Fresh bread every morning since 1998.</p>
+<div class="deco" aria-hidden="true">bread <b>tea</b> <span>kleicha</span></div>
+<h2>Today</h2>
+<div class="photo"></div>
+<div class="card"><h3>Samoon</h3><p>Warm from the clay oven.</p><span class="meta">Ready at 7:00</span></div>
+<div class="card"><h3>Kleicha</h3><p>Dates and cardamom.</p><span class="meta">Ready at 9:00</span></div>
+<label>Your phone <input type="tel" autocomplete="tel"></label>
+<button type="button">Call us</button>
+</section>
+</main>
+</body>
+</html>

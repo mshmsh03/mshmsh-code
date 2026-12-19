@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.13.0 (2026-12-20)
+
+The craft pass: "polished" becomes a count, not a look.
+
+- `ui-check.mjs` counts, on each page it checks, what the page is built from: font sizes (and steps under 10% apart), weights, line heights, text colours, corner roundings, button heights, the share of fixed spacing on a 4 px scale (spacing that follows the screen width is left out), `transition: all` and `will-change`. Over a line it warns, never fails; the lines are working rules from the 2026 design research, loosened after measuring seven test builds (the research's own lines flagged nearly every page). Across pages it warns when corner roundings or button heights differ. The text report gets a "Craft on" line per page; the JSON carries the counts.
+- `visual-design-and-ux-writing.md` §7: the lines as a table, and that a page may break one on purpose if the hand-over says so.
+- Tests: a messy two-page site that must be flagged and a tidy one (fluid `clamp()` spacing, a round button, decoration hidden from screen readers) that must not be; the clean test page still gets no warning. Every test failed first; nine planted wrong versions of the pass were each caught, after the tidy page was strengthened when two slipped through.
+- On the test builds: the 2.11.0 clinic used 12 font sizes with 7 steps under 10% apart; the 2.10.0 pages build had 19 to 30% of its spacing on the scale.
+
 ## 2.12.1 (2026-12-19)
 
 Fixes found while judging the 2.12.0 test round.

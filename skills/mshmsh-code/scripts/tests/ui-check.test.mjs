@@ -168,6 +168,29 @@ try {
       check(sized.some((f) => /Oven/.test(f.name)), "cards page: a small link positioned itself, whose ::after underline covers only the link, is still reported");
     }
 
+    // The craft pass: counts on the rendered page, so "polished" is a number and not a look.
+    const messy = parse(await run([`${base}/craft/messy/index.html`, "--pages=2", ...common]), "messy craft site");
+    if (messy) {
+      const of = (id) => messy.findings.filter((f) => f.id === id);
+      const type = of("craft-type").find((f) => f.page === "/craft/messy/index.html");
+      check(type?.level === "WARN" && /10 font sizes/.test(type.detail) && /6 font weights/.test(type.detail), `messy craft site: ten font sizes and six weights are a WARN that counts them (${type?.detail ?? "none"})`);
+      check(/17\/18|15\/16|13\/14/.test(type?.detail ?? ""), "messy craft site: sizes a pixel or two apart are named as steps too close to read as levels");
+      const spacing = of("craft-spacing")[0];
+      check(spacing?.level === "WARN" && /4 px scale/.test(spacing.detail) && /14\.4/.test(spacing.detail), `messy craft site: spacing in odd rem fractions is a WARN that shows an off-scale value (${spacing?.detail ?? "none"})`);
+      check(of("craft-motion").some((f) => f.level === "WARN" && /transition: all/.test(f.detail)), "messy craft site: transition: all is a WARN");
+      const pagesDisagree = of("craft-pages")[0];
+      check(pagesDisagree?.level === "WARN" && /corner/.test(pagesDisagree.detail) && /\b4\b/.test(pagesDisagree.detail) && /\b14\b/.test(pagesDisagree.detail), `messy craft site: the two pages' different corner roundings are a site WARN listing them (${pagesDisagree?.detail ?? "none"})`);
+      check(!messy.findings.some((f) => /^craft/.test(f.id) && f.level === "FAIL"), "messy craft site: craft counts are never a FAIL (their lines are working rules, not standards)");
+      const counts = messy.pages[0]?.craft;
+      check(counts && counts.sizes?.length === 10 && counts.weights?.length === 6 && typeof counts.spacingOnScale === "number", `messy craft site: the page record carries the counts (${JSON.stringify(counts ?? null).slice(0, 160)})`);
+    }
+    const tidy = parse(await run([`${base}/craft/tidy/index.html`, "--pages=2", ...common]), "tidy craft site");
+    if (tidy) {
+      const craft = tidy.findings.filter((f) => /^craft/.test(f.id));
+      check(craft.length === 0, `tidy craft site: nothing reported, though its section padding comes from clamp() and its button is round (got ${craft.map((f) => `${f.id}: ${f.detail}`).join("; ") || "none"})`);
+      check(tidy.pages[0]?.craft?.spacingOnScale === 100, `tidy craft site: all fixed spacing is on the 4 px scale (${tidy.pages[0]?.craft?.spacingOnScale})`);
+    }
+
     // Test builds often check a page as a file: the light and dark passes must hold there too.
     const asFile = parse(await run([path.join(root, "dark", "index.html"), "--pages=1", ...common]), "dark page as a file");
     if (asFile) {
