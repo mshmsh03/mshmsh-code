@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A real keyboard trap</title>
+<!-- Test page for ui-check.mjs: this date field swallows the Tab key, so focus can never leave it.
+     A date field takes a few Tab presses of its own (one per part), so the check gives it more
+     presses than other controls; this one never lets go, and it must still be reported. -->
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0 auto; padding: 16px; max-width: 40rem; color: #222; background: #fff; }
+  button, input { font: inherit; padding: 10px 16px; min-height: 44px; }
+</style>
+</head>
+<body>
+<h1>Book a table</h1>
+<p><label for="day">Day</label><br><input id="day" type="date"></p>
+<p><button type="button" onclick="this.textContent = 'Sent'">Send</button></p>
+<script>
+  document.getElementById("day").addEventListener("keydown", (e) => { if (e.key === "Tab") e.preventDefault(); });
+</script>
+</body>
+</html>

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.10.1 (2026-12-19)
+
+- `ui-check.mjs` called an ordinary date field a keyboard trap. Chrome stops on each part of a date or time field (month, day, year, then the picker button) before focus moves on: 4 Tab presses for a date, 9 for a date and time to the millisecond. The check called any control that kept focus for 3 presses a trap. A date or time field may now keep focus for 12 presses before it counts as one. Found by a test build of a restaurant site: its booking form got the FAIL, and the builder had to prove by hand that it was false.
+- Tests: the clean test page now has date, time and date-and-time fields, the longest one included, and it failed before the change. A new test page has a date field that never lets Tab go, and it is still reported as a trap. Three wrong versions of the fix, planted on purpose (a limit of 3, a limit of 8, date fields never checked), were each caught.
+
 ## 2.10.0 (2026-12-18)
 
 A 3D model of the client's piece, turned and carried by the scroll. A test build with 2.9.0 (a brass workshop whose engraved jug was scanned) got the laptop right and the phone wrong: the jug held one place on the screen while the page scrolled under it, so headings ran across it and the build's own fade cut it in half. Under reduced motion and without WebGL it still downloaded the 634 KB of three.js it then didn't use, and without WebGL three.js logged an error, which ui-check counts as a FAIL.
