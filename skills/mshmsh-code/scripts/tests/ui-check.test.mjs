@@ -113,6 +113,10 @@ try {
       check(clean.pages.length === 2, "good page: checked both pages");
     }
 
+    const trap = await run([`${base}/trap/index.html`, "--pages=1", ...common]);
+    const trapped = parse(trap, "trap page");
+    if (trapped) check(trapped.findings.some((f) => f.level === "FAIL" && f.id === "keyboard-trap" && /Day/.test(f.name)), "trap page: a date field that never lets Tab go is still a keyboard trap");
+
     const file = await run([path.join(root, "good", "index.html"), "--pages=1", ...common]);
     const fromFile = parse(file, "page opened as a file");
     if (fromFile) check(file.code === 0 && fromFile.summary.fail === 0, `a page opened as a file works too (exit ${file.code})`);

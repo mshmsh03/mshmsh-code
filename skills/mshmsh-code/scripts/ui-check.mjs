@@ -525,6 +525,8 @@ function pageHelpers() {
     return {
       ...out, id, first, name: nameOf(el).slice(0, 60), selector: sel(el), tag: el.tagName.toLowerCase(),
       hidden, by, iframe: el.tagName === "IFRAME", dialogOpen: !!document.querySelector('dialog[open], [aria-modal="true"]'),
+      // Chrome moves Tab through a date or time field's parts (month, day, year...) before it leaves.
+      parts: el.tagName === "INPUT" && /^(date|time|datetime-local|month|week)$/.test(el.type),
     };
   };
   const kbUnreached = () => controls()
@@ -915,7 +917,9 @@ async function keyboardWalk(page, pageRecord, add) {
           }
           continue;
         }
-        if (++repeats >= 2) {
+        // A date and time to the millisecond keeps focus for 9 presses in Chrome (its parts, then the
+        // picker button), so these fields may keep it for 12 before it counts as a trap.
+        if (++repeats >= (step.parts ? 12 : 2)) {
           add({ level: "FAIL", id: "keyboard-trap", name: step.name, selector: step.selector, detail: "Tab stops moving here, so keyboard users are stuck" });
           break;
         }

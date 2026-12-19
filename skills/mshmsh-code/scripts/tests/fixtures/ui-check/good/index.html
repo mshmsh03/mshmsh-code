@@ -7,12 +7,14 @@
 <!-- Test page for ui-check.mjs: everything here works, so the check must report nothing. It also
      holds correct patterns that a naive check gets wrong: tabs moved with arrow keys (only the
      selected tab is in the Tab order), a focus ring drawn on a child, visually hidden radio
-     buttons that show focus on their label, and smooth scrolling to a link far down. -->
+     buttons that show focus on their label, smooth scrolling to a link far down, and date and time
+     fields, where each Tab press moves to the next part (month, day, year, then the picker button)
+     inside the same field: 4 presses for a date in Chrome, 9 for a date and time to the millisecond. -->
 <style>
   html { scroll-behavior: smooth; }
   body { font: 16px/1.5 system-ui, sans-serif; margin: 0 auto; padding: 16px; max-width: 40rem; color: #222; background: #fff; }
   button { font: inherit; padding: 10px 16px; min-height: 44px; }
-  input { font: inherit; padding: 10px; min-height: 44px; box-sizing: border-box; }
+  input { font: inherit; padding: 10px; min-height: 44px; box-sizing: border-box; max-width: 100%; }
   nav a, summary { display: inline-block; padding: 10px 0; }
   .mark { width: 44px; height: 44px; padding: 0; border: 0; background: none; display: inline-grid; place-items: center; }
   .mark:focus-visible { outline: none; }
@@ -31,6 +33,10 @@
 <p>Fresh kleicha every morning, 3,000 IQD a box.</p>
 <p><button id="add" onclick="const n = document.getElementById('count'); n.textContent = Number(n.textContent) + 1">Add a box</button> Boxes: <output id="count">0</output></p>
 <p><label for="phone">Phone</label><br><input id="phone" type="tel" autocomplete="tel"></p>
+<p><label for="day">Pick-up day</label><br><input id="day" type="date"></p>
+<p><label for="slot">Pick-up time</label><br><input id="slot" type="time"></p>
+<p><label for="event">Or a day and time for an event</label><br><input id="event" type="datetime-local"></p>
+<p><label for="baked">When the last tray came out</label><br><input id="baked" type="datetime-local" step="0.001"></p>
 <div role="tablist" aria-label="Menu">
   <button role="tab" id="tab-bread" aria-selected="true" aria-controls="panel-bread">Bread</button>
   <button role="tab" id="tab-kleicha" aria-selected="false" aria-controls="panel-kleicha" tabindex="-1">Kleicha</button>
