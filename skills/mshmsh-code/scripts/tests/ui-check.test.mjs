@@ -188,6 +188,8 @@ try {
     if (tidy) {
       const craft = tidy.findings.filter((f) => /^craft/.test(f.id));
       check(craft.length === 0, `tidy craft site: nothing reported, though its section padding comes from clamp() and its button is round (got ${craft.map((f) => `${f.id}: ${f.detail}`).join("; ") || "none"})`);
+      const seen = tidy.pages.map((pg) => pg.page);
+      check(seen.length === 2 && seen.some((s) => /second\.html$/.test(s)) && !seen.some((s) => /\/$/.test(s)), `tidy craft site: ./ and index.html are one page, checked once, so the two-page budget reaches second.html (checked: ${seen.join(", ")})`);
       check(tidy.pages[0]?.craft?.spacingOnScale === 100, `tidy craft site: all fixed spacing is on the 4 px scale (${tidy.pages[0]?.craft?.spacingOnScale})`);
     }
 
