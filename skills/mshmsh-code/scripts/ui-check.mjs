@@ -1047,6 +1047,14 @@ function short(url, start) {
 }
 
 const PAGE_LIKE = /(\/|\.html?|\.php|\.aspx?|\/[^./]+)$/i;
+// A web server answers a folder with its index.html, so /en/ and /en/index.html are one page:
+// queue it once. (On disk, a folder is only a file listing, so skipping it there is right too.)
+const pageKey = (href) => {
+  const u = new URL(href);
+  u.hash = "";
+  u.pathname = u.pathname.replace(/\/index\.html?$/i, "/");
+  return u.href;
+};
 
 function sameSite(href, start) {
   try {
@@ -1488,7 +1496,7 @@ async function main() {
     product = (await cdp.send("Browser.getVersion")).product;
     const page = await openPage(cdp, opts, start);
     const queue = [start.href];
-    const queued = new Set(queue);
+    const queued = new Set(queue.map(pageKey));
     while (queue.length && pages.length < opts.pages) {
       const url = queue.shift();
       if (!opts.json) console.error(`checking ${short(url, start)} …`);
@@ -1500,8 +1508,8 @@ async function main() {
         if (!sameSite(l.href, start)) { externalLinks++; continue; }
         const clean = l.href.split("#")[0];
         if (!linkTargets.has(clean)) linkTargets.set(clean, { page: pageRecord.page, name: l.name, selector: l.selector });
-        if (!l.download && PAGE_LIKE.test(new URL(clean).pathname) && !queued.has(clean)) {
-          queued.add(clean);
+        if (!l.download && PAGE_LIKE.test(new URL(clean).pathname) && !queued.has(pageKey(clean))) {
+          queued.add(pageKey(clean));
           queue.push(clean);
         }
       }

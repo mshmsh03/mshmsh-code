@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.13.1 (2026-12-20)
+
+- `ui-check.mjs` checks a folder and its `index.html` (`/en/` and `/en/index.html`) as one page. Before, a site that linked to both spent its page budget on the same page twice and reported its warnings twice; found on the 2.12.0 test builds. The tidy craft test site now links to `./` before its second page, and the test failed first (it checked `/craft/tidy/index.html` and `/craft/tidy/`, never `second.html`); two planted wrong versions were caught.
+
 ## 2.13.0 (2026-12-20)
 
 The craft pass: "polished" becomes a count, not a look.
