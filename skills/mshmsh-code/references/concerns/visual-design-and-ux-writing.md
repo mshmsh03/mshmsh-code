@@ -75,6 +75,19 @@ The user's own words win: when they ask for one of these looks, build it.
 
 Judge the rendered screen, not the code. Screenshot it at phone and desktop widths, and in right-to-left if the product has it, compare it with the direction picked, and fix what drifted. Note what you chose in the living context file, so later screens stay consistent.
 
+"Polished" is a count, not a look. Looking is how a rushed page passes: the commonest difference between a crafted screen and a generated one is consistency, which the eye misses and a count doesn't. `scripts/ui-check.mjs` prints a "Craft on" line for each page it checks and warns (never fails) when a page goes past these lines:
+
+| Sign | Line |
+|---|---|
+| Type sizes | 6 to 8 sizes, each step about 1.2 times the last; two sizes under 10% apart (17 and 18 px) read as a mistake, not a level |
+| Weights and line heights | 3 weights, at most 4; a line height for body text, one for headings, one for Arabic script |
+| Spacing | margins, paddings and gaps on one 4 px scale (4, 8, 12, 16, 24, 32, 48, 64), in 2 px steps below 16. Odd rem fractions (0.35rem, 0.9rem) are off it. Spacing that follows the screen with `clamp()` is fine |
+| Corners and buttons | 2 or 3 corner roundings, an inner corner equal to the outer one minus the padding; a small, a normal and a large button height at most |
+| Colour and motion | text in a primary, a secondary and an accent colour, with links and errors on top; no `transition: all` (name the properties); `will-change` only on what is about to move |
+| Every page | the same part looks the same on every page: the same corners and button heights, taken from shared variables |
+
+These are working rules (from the 2026 design research, tuned on seven test builds), not standards: a page can break one on purpose, such as a poster-like headline in its own size. Say which in the hand-over; fix the rest.
+
 ## 8. UX writing
 
 Words are part of the design, and each one has a job.

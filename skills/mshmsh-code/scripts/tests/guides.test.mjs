@@ -188,6 +188,18 @@ check(!/with a `vw` middle value\./.test(scenesGuide) && /2\.5 times/.test(scene
 const uiHelp = fs.readFileSync(path.join(skill, "scripts", "ui-check.mjs"), "utf8").split("Usage:")[0].replace(/\n\/\/ ?/g, " ");
 check(!/200% zoom/.test(uiHelp) && /500%/.test(uiHelp), "ui-check.mjs's help says what the zoom check measures (up to the browser's 500%), not 200%");
 
+{
+  const screen = visualDesign.split("## 7. Check the real screen")[1]?.split("## 8.")[0] ?? "";
+  check(/ui-check/.test(screen) && /Craft on/.test(screen), "visual-design §7: the real screen is checked with ui-check's craft counts too, not only by eye");
+  check(/6 to 8/.test(screen) && /4 px scale/.test(screen) && /corner/.test(screen) && /every page/.test(screen), "visual-design §7: the craft lines (6 to 8 sizes, a 4 px spacing scale, few corner roundings, the same parts on every page)");
+  check(/working rules/.test(screen), "visual-design §7: the craft lines are called working rules, not standards");
+  const skillMd = fs.readFileSync(path.join(skill, "SKILL.md"), "utf8");
+  const readme = fs.readFileSync(path.join(skill, "..", "..", "README.md"), "utf8");
+  check(/ui-check\.mjs`: [^\n]*craft/.test(skillMd) && /ui-check\.mjs` \|[^\n]*craft/.test(readme), "SKILL.md and README.md say ui-check counts the craft signs");
+  const help = fs.readFileSync(path.join(skill, "scripts", "ui-check.mjs"), "utf8").split("Usage:")[0];
+  check(/font sizes/.test(help) && /spacing/.test(help), "ui-check.mjs's help says it counts font sizes, spacing and the rest");
+}
+
 if (failures) {
   console.log(`\n${failures} check${failures === 1 ? "" : "s"} failed`);
   process.exit(1);
