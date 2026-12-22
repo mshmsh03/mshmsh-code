@@ -10,7 +10,8 @@
      words, or never longer than this. The text in .snug is a little taller than its line, so its box
      hides a pixel or two of it before anything is changed. In .ticks the name and the words after it
      share their lines, so their boxes overlap though no letter does. The links in .reach are the
-     shop's own address and phones, not a list of people, and so is the one email in .way. The three .part blocks are alike, but
+     shop's own address and phones, not a list of people, and so is the one email in .way. The links
+     in .kinds are only words to press, not cards that a database fills in. The three .part blocks are alike, but
      each is a piece of the page with its own words, not an item in a list. -->
 <style>
   body { margin: 0; padding: 16px; font: 16px/1.5 system-ui, sans-serif; color: #1a1a1a; background: #fff; }
@@ -41,6 +42,8 @@
   .ticks li { max-width: 260px; }
   .reach { display: flex; flex-wrap: wrap; gap: 8px 16px; }
   .reach a { display: inline-block; padding: 12px 0; }
+  .kinds { display: flex; flex-wrap: wrap; gap: 8px; }
+  .kinds a { width: 88px; padding: 12px 0; border: 1px solid #767676; white-space: nowrap; }
   .way { border: 1px solid #767676; padding: 0 12px; }
   .way a { display: inline-block; padding: 12px 0; }
   .contact h2 { font-size: 1.125rem; overflow-wrap: anywhere; }
@@ -104,6 +107,9 @@
   <div class="part"><h2>The bread</h2><p>Six kinds of bread come out of the two ovens before noon. The dough rests overnight in a cool room, and the first tray goes in at four in the morning, when the street is still dark. By six the samun is on the shelves, by eight the tannour bread, and whatever is left at two in the afternoon goes to the neighbours, who bring back the empty baskets in the evening with their orders for the next day.</p></div>
   <div class="part"><h2>The cakes</h2><p>Cakes are made to order, two days ahead for a birthday and a week ahead for a wedding. Shilan draws each one first, on paper, with the names and the number of guests in the corner. The fruit comes from the market in the morning and the cream is whipped just before the cake leaves the shop, so it reaches the table the way it left her hands, even in July, when the van has to park in the shade.</p></div>
   <div class="part"><h2>The people</h2><p>Nine people work here and four of them have been here since the first year. The night shift bakes, the morning shift sells, and on Thursdays everyone rolls kleicha at the long table by the window. New bakers start with the ovens and learn the counter later, because Awat says you should know what a good loaf sounds like before you try to sell one to somebody who has been buying them for thirty years.</p></div>
+</div>
+<div class="kinds">
+  <a href="index.html">Samun</a> <a href="index.html">Kade</a> <a href="index.html">Kleicha</a>
 </div>
 <div class="reach">
   <a href="mailto:shop@example.com">shop@example.com</a> <a href="tel:+9647500000000">+964 750 000 0000</a> <a href="tel:+9647700000000">+964 770 000 0000</a>
