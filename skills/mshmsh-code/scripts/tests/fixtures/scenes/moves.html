@@ -34,7 +34,8 @@
   .closing { padding: 4rem 2rem 2rem; }
   .closing .word { font-size: 4rem; font-weight: 700; line-height: 1; letter-spacing: 2px; } /* px, not em: the width then grows slower than the size, as with an optical-size font */
 </style>
-<script src="/assets/scenes/scenes.js" defer></script>
+<script>document.documentElement.classList.add('scenes')</script>
+<script src="/assets/scenes/scenes.js" defer onerror="document.documentElement.classList.remove('scenes')"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nan u Chai: holidays</title>
+<!-- The planted fault: a notice put in at the top after the page has loaded, only on a first visit.
+     ui-check opens the page once before, so it sees the notice only if it comes back as a new
+     visitor. Between 0.1 and 0.25, so a WARN. -->
+<style>
+  body { margin: 0; padding: 16px; font: 16px/1.5 system-ui, sans-serif; color: #1a1a1a; background: #fff; }
+  .welcome { height: 180px; padding: 16px; box-sizing: border-box; background: #f4e3c1; }
+  .days { min-height: 560px; }
+</style>
+</head>
+<body>
+<div class="days">
+  <h1>Holidays</h1>
+  <p>Closed on the first two days of Newroz and of both Eids.</p>
+</div>
+<script>
+  if (!localStorage.getItem("seen")) {
+    localStorage.setItem("seen", "yes");
+    addEventListener("load", () => setTimeout(() => {
+      const bar = document.createElement("div");
+      bar.className = "welcome";
+      bar.textContent = "Welcome! A free samun with your first order.";
+      document.body.prepend(bar);
+    }, 1200));
+  }
+</script>
+</body>
+</html>

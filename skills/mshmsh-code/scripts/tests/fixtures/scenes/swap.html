@@ -42,7 +42,8 @@
   window.swapTransitions = [];
   addEventListener('transitionrun', (event) => { if (window.watching) swapTransitions.push({ target: event.target, name: event.propertyName }); }, true);
 </script>
-<script src="/assets/scenes/scenes.js" defer></script>
+<script>document.documentElement.classList.add('scenes')</script>
+<script src="/assets/scenes/scenes.js" defer onerror="document.documentElement.classList.remove('scenes')"></script>
 </head>
 <body>
 <canvas data-field data-drift="0,1" aria-hidden="true" style="--field-ground: #101418; --field-a: #e9b44c; --field-b: #f2efe8"></canvas>

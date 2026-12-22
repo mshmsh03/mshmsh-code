@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scenes test page: scenes.js never arrives</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/assets/scenes/scenes.css">
+<style>
+  body { margin: 0; background: #101418; color: #f2efe8; font: 1.0625rem/1.5 system-ui, sans-serif; }
+  .stage { padding: 2rem; }
+  ol { margin: 0; padding: 0; list-style: none; }
+  .scenes [data-step] { opacity: 0; }
+  .scenes [data-step].is-on { opacity: 1; }
+</style>
+<script>document.documentElement.classList.add('scenes')</script>
+<script src="/assets/scenes/gone.js" defer onerror="document.documentElement.classList.remove('scenes')"></script>
+</head>
+<body>
+<main>
+  <section data-scene style="--len: 2">
+    <div class="stage">
+      <h1>Two breads</h1>
+      <ol data-steps>
+        <li data-step class="is-on"><h2>Samoon</h2><p>500 IQD</p></li>
+        <li data-step><h2>Naan</h2><p>750 IQD</p></li>
+      </ol>
+    </div>
+  </section>
+  <p>Open every morning.</p>
+</main>
+<script>
+  // The page checks itself: with the script gone it must read in full, flat.
+  addEventListener('load', () => {
+    const say = (ok, what) => { if (!ok) console.error('scenes self-check: ' + what); };
+    const steps = [...document.querySelectorAll('[data-step]')];
+    say(steps.every((step) => getComputedStyle(step).opacity === '1'), 'a step stays hidden when scenes.js never arrives');
+    say(steps[1].getBoundingClientRect().top >= steps[0].getBoundingClientRect().bottom, 'the steps lie on top of each other when scenes.js never arrives');
+    say(document.querySelector('[data-scene]').offsetHeight < innerHeight, 'a scene stays pinned when scenes.js never arrives');
+    console.info('scenes self-check: ran');
+  });
+</script>
+</body>
+</html>

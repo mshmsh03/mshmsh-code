@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nan u Chai: a page that holds still</title>
+<!-- Much here arrives late and nothing jumps: the picture has its size in the HTML, the notice has
+     its space kept, the cookie bar lies over the page, and the card slides in with transform,
+     which moves no other element. The film never finishes downloading (the test server sees to
+     that), which must not keep ui-check waiting. It must report no layout shift. -->
+<style>
+  body { margin: 0; padding: 16px; font: 16px/1.5 system-ui, sans-serif; color: #1a1a1a; background: #fff; }
+  img { display: block; max-width: 100%; height: auto; }
+  .notice { min-height: 72px; }
+  .cookies { position: fixed; inset: auto 0 0; padding: 16px; background: #1a1a1a; color: #fff; }
+  .card { border: 1px solid #767676; padding: 16px; animation: slide 1.5s ease-out; }
+  @keyframes slide { from { transform: translateY(300px); } }
+</style>
+</head>
+<body>
+<h1>Nan u Chai</h1>
+<div class="notice" id="notice"></div>
+<img src="oven.svg" width="800" height="800" alt="The clay oven">
+<div class="card"><p>Bread every morning at six, kleicha on Thursdays.</p></div>
+<video src="forever.mp4" width="320" height="180" preload="auto" muted aria-label="The bakery at six"></video>
+<p><a href="picture.html">The oven</a></p>
+<p><a href="class.html">In the oven now</a></p>
+<p><a href="late.html">Holidays</a></p>
+<p><a href="font.html">Our story</a></p>
+<p><a href="steps.html">Today</a></p>
+<script>
+  setTimeout(() => { document.getElementById("notice").textContent = "Closed on Friday."; }, 900);
+  setTimeout(() => {
+    const bar = document.createElement("div");
+    bar.className = "cookies";
+    bar.textContent = "This site keeps your basket in the browser.";
+    document.body.prepend(bar);
+  }, 1200);
+</script>
+</body>
+</html>

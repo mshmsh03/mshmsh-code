@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nan u Chai: built to last</title>
+<!-- Lists that hold a long name, email or amount, and text that no visitor or database ever fills
+     in, so ui-check must report nothing here. The menu, the buttons, the step numbers, the years,
+     the phone numbers and the times would all break if they were given long values: they are fixed
+     words, or never longer than this. The text in .snug is a little taller than its line, so its box
+     hides a pixel or two of it before anything is changed. In .ticks the name and the words after it
+     share their lines, so their boxes overlap though no letter does. The links in .reach are the
+     shop's own address and phones, not a list of people, and so is the one email in .way. The links
+     in .kinds are only words to press, not cards that a database fills in. The three .part blocks are alike, but
+     each is a piece of the page with its own words, not an item in a list. -->
+<style>
+  body { margin: 0; padding: 16px; font: 16px/1.5 system-ui, sans-serif; color: #1a1a1a; background: #fff; }
+  ul, ol { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 12px; }
+  .baker { display: flex; align-items: center; gap: 12px; border: 1px solid #767676; padding: 12px; }
+  .face { flex-shrink: 0; width: 48px; height: 48px; border-radius: 50%; background: #f4e3c1; display: grid; place-items: center; }
+  .baker .who { min-width: 0; overflow-wrap: anywhere; }
+  .pair { grid-template-columns: 1fr 1fr; }
+  .pair > * { border: 1px solid #767676; padding: 12px; min-width: 0; }
+  .short b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lines b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
+  .mail { overflow-wrap: anywhere; }
+  .scroller { overflow-x: auto; }
+  td { padding: 4px 8px; white-space: nowrap; }
+  .menu { grid-template-columns: repeat(4, 72px); gap: 4px; }
+  .menu a { display: inline-block; padding: 12px 0; }
+  .menu li, .presses div { white-space: nowrap; border: 1px solid #767676; }
+  .presses { display: grid; grid-template-columns: repeat(3, 104px); gap: 4px; margin: 0 0 16px; }
+  .presses button { font: inherit; width: 100%; min-height: 44px; }
+  .steps { grid-template-columns: repeat(3, 34px); }
+  .steps li, .facts li { border: 1px solid #767676; white-space: nowrap; }
+  .facts { grid-template-columns: 48px 48px; }
+  .sweep { border: 1px solid #767676; padding: 12px; min-width: 0; }
+  .sweep div { overflow-x: auto; white-space: nowrap; }
+  .part h2 { white-space: nowrap; margin: 0; }
+  .ticker { display: flex; gap: 24px; overflow: hidden; white-space: nowrap; margin: 0 0 16px; }
+  .ticker div { flex: none; }
+  .ticks li { max-width: 260px; }
+  .reach { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+  .reach a { display: inline-block; padding: 12px 0; }
+  .kinds { display: flex; flex-wrap: wrap; gap: 8px; }
+  .kinds a { width: 88px; padding: 12px 0; border: 1px solid #767676; white-space: nowrap; }
+  .way { border: 1px solid #767676; padding: 0 12px; }
+  .way a { display: inline-block; padding: 12px 0; }
+  .contact h2 { font-size: 1.125rem; overflow-wrap: anywhere; }
+  .snug b { display: block; overflow: hidden; font-size: 1.5rem; line-height: 1; }
+</style>
+</head>
+<body>
+<h1>Built to last</h1>
+<nav><ul class="menu"><li><a href="index.html">Bread</a></li><li><a href="index.html">Cakes</a></li><li><a href="index.html">Orders</a></li><li><a href="index.html">Hours</a></li></ul></nav>
+<ul>
+  <li class="baker"><span class="face">AM</span><span class="who">Awat</span></li>
+  <li class="baker"><span class="face">SK</span><span class="who">Shilan</span></li>
+  <li class="baker"><span class="face">RH</span><span class="who">Rebin</span></li>
+</ul>
+<ul class="pair">
+  <li class="short"><b>Awat</b>from four</li>
+  <li class="short"><b>Shilan</b>from six</li>
+  <li class="short"><b>Rebin</b>from ten</li>
+</ul>
+<ul class="pair">
+  <li class="lines"><b>Samun</b>crisp</li>
+  <li class="lines"><b>Kleicha</b>dates</li>
+  <li class="lines"><b>Kade</b>sweet</li>
+</ul>
+<ul class="pair">
+  <li class="contact"><h2>Shop</h2><span class="mail">shop@example.com</span></li>
+  <li class="contact"><h2>Cakes</h2><span class="mail">cakes@example.com</span></li>
+  <li class="contact"><h2>Jobs</h2><span class="mail">jobs@example.com</span></li>
+</ul>
+<div class="scroller" tabindex="0" role="region" aria-label="Sales this week">
+  <table>
+    <tbody>
+      <tr><td>Sunday</td><td>250,000</td><td>112,500</td><td>38,000</td></tr>
+      <tr><td>Monday</td><td>240,000</td><td>98,000</td><td>41,500</td></tr>
+    </tbody>
+  </table>
+</div>
+<div class="presses">
+  <div><button onclick="this.textContent = 'Done'">Order</button></div>
+  <div><button onclick="this.textContent = 'Done'">Reserve</button></div>
+  <div><button onclick="this.textContent = 'Done'">Ask</button></div>
+</div>
+<ol class="steps"><li>01</li><li>02</li><li>03</li></ol>
+<ul class="facts">
+  <li>1998</li><li>95%</li><li>6:00</li><li>4.8</li>
+</ul>
+<div class="ticker">
+  <div>Samun</div><div>Kleicha</div><div>Kade</div><div>Tannour bread</div><div>Olive bread</div><div>Tea</div>
+</div>
+<ul>
+  <li class="sweep"><div tabindex="0" role="region" aria-label="Awat's week"><b>Awat</b> ovens, Sunday to Tuesday</div></li>
+  <li class="sweep"><div tabindex="0" role="region" aria-label="Shilan's week"><b>Shilan</b> cakes, all week</div></li>
+  <li class="sweep"><div tabindex="0" role="region" aria-label="Rebin's week"><b>Rebin</b> the counter, mornings</div></li>
+</ul>
+<ul class="ticks">
+  <li><strong>Samun</strong> is baked at six, crisp at the ends and soft in the middle, and it is gone by nine on most days of the week.</li>
+  <li><strong>Kleicha</strong> is filled with dates and cardamom, rolled by hand, and sold by the box of twelve or twenty-four.</li>
+  <li><strong>Tannour bread</strong> comes out of the clay oven all morning, and it is best before noon while it is still warm.</li>
+</ul>
+<div class="parts">
+  <div class="part"><h2>The bread</h2><p>Six kinds of bread come out of the two ovens before noon. The dough rests overnight in a cool room, and the first tray goes in at four in the morning, when the street is still dark. By six the samun is on the shelves, by eight the tannour bread, and whatever is left at two in the afternoon goes to the neighbours, who bring back the empty baskets in the evening with their orders for the next day.</p></div>
+  <div class="part"><h2>The cakes</h2><p>Cakes are made to order, two days ahead for a birthday and a week ahead for a wedding. Shilan draws each one first, on paper, with the names and the number of guests in the corner. The fruit comes from the market in the morning and the cream is whipped just before the cake leaves the shop, so it reaches the table the way it left her hands, even in July, when the van has to park in the shade.</p></div>
+  <div class="part"><h2>The people</h2><p>Nine people work here and four of them have been here since the first year. The night shift bakes, the morning shift sells, and on Thursdays everyone rolls kleicha at the long table by the window. New bakers start with the ovens and learn the counter later, because Awat says you should know what a good loaf sounds like before you try to sell one to somebody who has been buying them for thirty years.</p></div>
+</div>
+<div class="kinds">
+  <a href="index.html">Samun</a> <a href="index.html">Kade</a> <a href="index.html">Kleicha</a>
+</div>
+<div class="reach">
+  <a href="mailto:shop@example.com">shop@example.com</a> <a href="tel:+9647500000000">+964 750 000 0000</a> <a href="tel:+9647700000000">+964 770 000 0000</a>
+</div>
+<ul>
+  <li class="way"><p>Email</p><p><a href="mailto:shop@example.com">shop@example.com</a></p></li>
+  <li class="way"><p>Phone</p><p><a href="tel:+9647500000000">+964 750 000 0000</a></p></li>
+  <li class="way"><p>Shop</p><p><a href="index.html">Behind the old post office</a></p></li>
+</ul>
+<ul>
+  <li class="snug"><b>Awat</b></li>
+  <li class="snug"><b>Shilan</b></li>
+  <li class="snug"><b>Rebin</b></li>
+</ul>
+</body>
+</html>

@@ -62,6 +62,7 @@ The user's own words win: when they ask for one of these looks, build it.
 - **Structure is information.** Borders, numbers, dividers and labels say something about the content, so use them only when it's true: numbered steps only for real steps.
 - **The first screen** shows the most characteristic thing about the subject: the product itself, a live demo, the menu, the day's real numbers. Choose it for this product.
   - In NN/g's 2018 eye-tracking study (120 people, 1920 × 1080 screens), 57% of viewing time went to the first screen and 74% to the first two. Put the name, what it is and the main action there, and say what the button leads to. People do scroll when the page gives them a reason.
+  - `ui-check` warns when the headline or the main button ends below the first screen at 1280 × 800, the size of a small laptop.
   - Numbers not to quote: "80% above the fold" (2010, 1024 × 768 screens), and button lifts such as +90% for "my" over "your" or +202% for personalised buttons: single vendor tests with no sample given.
 - **Motion:** at most one planned moment on load or reveal. Fade-up on every section and hover effects on every card read as generated. Motion that answers an action (opening, expanding, confirming) is good when it shows what changed. Timings and reduced motion: `../platforms/web.md` §5. When the client asks for the feel of award-winning sites, this limit gives way to scenes: `../platforms/web-scenes.md`.
 - **CSS:** keep selector specificity flat. Section classes and element classes fighting over padding and margins are a common mess.

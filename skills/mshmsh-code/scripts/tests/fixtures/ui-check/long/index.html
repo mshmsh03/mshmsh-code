@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nan u Chai: the team and the board</title>
+<!-- Every list here looks right with the short words it was built with, and breaks when a real long
+     name, email or amount comes along. ui-check must find each one:
+       .baker    a long name squeezes the round picture into an oval
+       .shift    a name that may not wrap sticks out of its card
+       .dish     a card of fixed height cuts the name off
+       .contact  an email has no place to break, so it sticks out
+       .order    the name runs under the price, which is placed over the card
+       .sold     the amount outgrows its fixed-width label
+       .guest    the same as .shift, in Sorani and right to left
+       .wide     fine on a phone, breaks only on the desktop, in five columns
+       .week     the table grows wider than the page (.belt goes past the edge too, but inside a box
+                 that scrolls, and the fixed .bar only follows the page: neither is to blame) -->
+<style>
+  .bar { position: fixed; inset: 0 0 auto; padding: 4px 16px; background: #f4e3c1; }
+  body { margin: 0; padding: 48px 16px 16px; font: 16px/1.5 system-ui, sans-serif; color: #1a1a1a; background: #fff; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .baker, .shift, .contact, .order, .sold, .guest, .wide li { border: 1px solid #767676; padding: 12px; }
+  .baker { display: flex; align-items: center; gap: 12px; }
+  .face { width: 48px; height: 48px; border-radius: 50%; background: #f4e3c1; display: grid; place-items: center; }
+  .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mails { grid-template-columns: minmax(0, 1fr); }
+  .shift b, .guest b { white-space: nowrap; }
+  .dish { height: 52px; overflow: hidden; border: 1px solid #767676; padding: 0 12px; }
+  .dish h2 { margin: 12px 0; font-size: 1.125rem; }
+  .contact h2 { font-size: 1.125rem; }
+  .order { position: relative; }
+  .order .price { position: absolute; top: 12px; right: 12px; }
+  .sold { display: flex; justify-content: space-between; }
+  .sold .label { width: 88px; background: #f4e3c1; white-space: nowrap; }
+  @media (min-width: 1000px) {
+    .baker, .shift, .dish, .contact, .order, .sold, .guest { max-width: 640px; }
+    .pair { grid-template-columns: 640px 640px; }
+    .wide { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .wide b { white-space: nowrap; font-size: 1.25rem; }
+  }
+  .belt { overflow-x: auto; }
+  .belt p { width: 900px; }
+  td { padding: 4px 8px; white-space: nowrap; }
+  td:first-child { white-space: normal; }
+</style>
+</head>
+<body>
+<header class="bar">Nan u Chai</header>
+<h1>The team and the board</h1>
+<p><a href="steady.html">The same lists, built to last</a></p>
+<ul>
+  <li class="baker"><span class="face">AM</span><span class="who">Awat</span></li>
+  <li class="baker"><span class="face">SK</span><span class="who">Shilan</span></li>
+  <li class="baker"><span class="face">RH</span><span class="who">Rebin</span></li>
+</ul>
+<ul class="pair">
+  <li class="shift"><b>Awat</b><br>from four</li>
+  <li class="shift"><b>Shilan</b><br>from six</li>
+  <li class="shift"><b>Rebin</b><br>from ten</li>
+</ul>
+<div class="dishes">
+  <div class="dish"><h2>Samun</h2></div>
+  <div class="dish"><h2>Kleicha</h2></div>
+  <div class="dish"><h2>Kade</h2></div>
+</div>
+<ul class="mails">
+  <li class="contact"><h2>Shop</h2><span class="mail">shop@example.com</span></li>
+  <li class="contact"><h2>Cakes</h2><span class="mail">cakes@example.com</span></li>
+  <li class="contact"><h2>Jobs</h2><span class="mail">jobs@example.com</span></li>
+</ul>
+<ul>
+  <li class="order"><span class="who">Awat</span><span class="price">3,000 IQD</span></li>
+  <li class="order"><span class="who">Shilan</span><span class="price">9,500 IQD</span></li>
+  <li class="order"><span class="who">Rebin</span><span class="price">4,250 IQD</span></li>
+</ul>
+<ul>
+  <li class="sold"><span>Samun</span><span class="label">3,000 IQD</span></li>
+  <li class="sold"><span>Kade</span><span class="label">9,500 IQD</span></li>
+  <li class="sold"><span>Kleicha</span><span class="label">4,250 IQD</span></li>
+</ul>
+<ul class="pair" lang="ckb" dir="rtl">
+  <li class="guest"><b>ئاوات</b></li>
+  <li class="guest"><b>شیلان</b></li>
+  <li class="guest"><b>ڕێبین</b></li>
+</ul>
+<ul class="wide">
+  <li><b>Awat</b></li>
+  <li><b>Shilan</b></li>
+  <li><b>Rebin</b></li>
+  <li><b>Hana</b></li>
+  <li><b>Soran</b></li>
+</ul>
+<div class="belt" tabindex="0" role="region" aria-label="The week in one line"><p>Samun on Sunday, tannour bread on Monday, olive bread on Tuesday, kade on Wednesday, kleicha on Thursday.</p></div>
+<table class="week">
+  <thead><tr><th>Day</th><th>Bread</th><th>Cakes</th><th>Tea</th></tr></thead>
+  <tbody>
+    <tr><td>Sunday</td><td>250,000</td><td>112,500</td><td>38,000</td></tr>
+    <tr><td>Monday</td><td>240,000</td><td>98,000</td><td>41,500</td></tr>
+  </tbody>
+</table>
+</body>
+</html>
