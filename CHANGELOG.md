@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.15.0 (2026-12-22)
+
+The guard hook works out where a delete lands, instead of looking for a few fixed targets. Of 21 harmful commands handed to it as text, the old one stopped 1: `rm -rf ~/Documents` and `rd /s /q` on the Desktop passed. It also blocked five harmless ones that only mention a command. Now all 21 are stopped, and the harmless ones pass. Reading the `careful` hook in gstack (MIT, credited in the README) showed the gaps; the code and the words are this skill's own.
+
+- **Deletes by where they land.** `~`, `$HOME`, `..`, `cd`, variables set in the same command, `sudo`, `bash -c`, `cmd /c`, `$( )` and heredocs that a shell reads are followed, in Bash and in PowerShell. The home folder and its main folders, drive roots, system folders and the whole project are blocked. Any other folder outside the project, one that is or holds a git repository, registry keys, and a path that starts with a variable nothing sets (`rm -rf "$DIR"/*` is `rm -rf /*` when it's empty) are asked about. Temp folders, caches, build folders and the rest of the project pass as before. `find -delete` and `find -exec rm` count as deletes.
+- **Throwing away changes.** `git checkout <files>` and `git restore <files>` ask when those files have uncommitted changes, and name them. Clean files, lock files and generated code pass. The look writes nothing in the repository, so it can't get in the way of a commit in another session.
+- **Cloudflare D1:** `wrangler d1 execute --remote` that changes data or runs a file, and `d1 migrations apply --remote`, are asked about.
+- **Text isn't a command.** `grep "git branch -D" docs` and `echo "never run git push --force"` pass, unless a pipe, a redirect or `$( )` takes the text somewhere it can run.
+- **Fixed:** a command with a `;`, `&`, `|` or `)` right behind it was missed (`git push --force; ls`, `cat .env; ls`), and an error inside the guard let the command through; it blocks now.
+- What still slips past is listed in `git-and-tooling.md` §3: scripts it only starts, other languages, `eval`, aliases, other machines and names that come out of a pipe.
+- If your settings run a copy of the hook, copy the new file over it. It needs the folder the command runs in, which Claude Code sends along; without it the older rules still work.
+- Tests: 464 checks, 242 before; 135 of them fail on the old guard. Of 83 wrong versions planted on purpose seven slipped through on the way: six got a test, and one rule that changed nothing went. All are caught now. Replayed on 20,084 real commands from five weeks of work, it asks 12 more questions (old programs, folders in other projects, a mail password about to be printed), and one false block is gone. It takes under a millisecond a command.
+
 ## 2.14.0 (2026-12-22)
 
 `ui-check.mjs` looks at three things that visitors meet and the maker doesn't: a page that jumps while it loads on a slow phone, a long name in a list, and a headline or main button below the first screen. The ideas come from Emil Kowalski's skills and from Hallmark (both MIT, credited in the README); the code and the words are this skill's own.
