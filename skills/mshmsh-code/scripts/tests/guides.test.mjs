@@ -185,8 +185,28 @@ check(/15 characters/.test(secBuild) && /72 bytes/.test(secBuild) && /800-63B-4|
 const scenesGuide = read("platforms/web-scenes.md");
 check(!/with a `vw` middle value\./.test(scenesGuide) && /2\.5 times/.test(scenesGuide) && /zoom/i.test(scenesGuide.slice(scenesGuide.indexOf("**Fitted type.**"), scenesGuide.indexOf("**Type at scene size.**"))), "web-scenes.md: big type gets a rem part and ends within 2.5 times; fitted type can't follow zoom, so it repeats words said elsewhere");
 
+{
+  const load = scenesGuide.split("## 3. The two files")[1]?.split("\n## ")[0] ?? "";
+  check(/<script>document\.documentElement\.classList\.add\("scenes"\)<\/script>/.test(load) && /onerror="document\.documentElement\.classList\.remove\('scenes'\)"/.test(load) && /slow phone/.test(load), "web-scenes.md §3: the class is set in the head before anything is drawn, and taken off if scenes.js never arrives");
+  check(/class="is-on"/.test(load) && /<li data-step class="is-on">/.test(scenesGuide), "web-scenes.md: the first step carries is-on in the HTML, so it shows before the script arrives");
+}
+
 const uiHelp = fs.readFileSync(path.join(skill, "scripts", "ui-check.mjs"), "utf8").split("Usage:")[0].replace(/\n\/\/ ?/g, " ");
 check(!/200% zoom/.test(uiHelp) && /500%/.test(uiHelp), "ui-check.mjs's help says what the zoom check measures (up to the browser's 500%), not 200%");
+{
+  // The three checks of 2.14.0, wherever someone looks up what ui-check does.
+  const three = (t) => /slow phone/i.test(t) && /long name/i.test(t) && /first screen/i.test(t);
+  const whole = fs.readFileSync(path.join(skill, "scripts", "ui-check.mjs"), "utf8").split("Exit code:")[0].replace(/\n\/\/ ?/g, " ");
+  check(three(uiHelp) && /--no-slow/.test(whole), "ui-check.mjs's help names the slow phone, long names and the first screen, and --no-slow");
+  const lineOf = (file, start) => fs.readFileSync(file, "utf8").split("\n").find((l) => l.includes(start)) || "";
+  check(three(lineOf(path.join(skill, "SKILL.md"), "- `scripts/ui-check.mjs`:")), "SKILL.md's line on ui-check names all three");
+  check(three(lineOf(path.join(skill, "..", "..", "README.md"), "scripts/ui-check.mjs` | ")), "README.md's line on ui-check names all three");
+  const screens = section(read("build/testing.md"), "## 8.");
+  check(three(screens) && /--no-slow/.test(screens) && /0\.25/.test(screens) && /built site/.test(screens) && /development server/.test(screens), "testing.md §8: the three checks, their limits, and that loading is measured on the built site, not a development server");
+  const cls = read("platforms/web.md").split("**CLS:**")[1]?.split("\n**")[0] || "";
+  check(/ui-check/.test(cls) && /after a press/.test(cls), "web.md: CLS points at ui-check and says what it doesn't cover");
+  check(/first screen[^\n]*\n(?:  -[^\n]*\n)*?  -[^\n]*ui-check[^\n]*1280/i.test(read("concerns/visual-design-and-ux-writing.md")), "visual-design §5: ui-check says when the headline or the main button is below the first screen");
+}
 
 {
   const screen = visualDesign.split("## 7. Check the real screen")[1]?.split("## 8.")[0] ?? "";

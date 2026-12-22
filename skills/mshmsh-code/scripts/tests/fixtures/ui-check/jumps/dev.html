@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nan u Chai: being built</title>
+<!-- A page from a development server: it carries the server's own script, and its styles arrive by
+     script after the page is drawn, so it jumps in a way the finished site doesn't. ui-check must
+     say it didn't measure, not report a jump. -->
+<script src="/@vite/client"></script>
+</head>
+<body>
+<div class="top"></div>
+<h1>Being built</h1>
+<p>Samun, tannour bread and date kleicha.</p>
+<script>
+  setTimeout(() => {
+    const s = document.createElement("style");
+    s.textContent = ".top { height: 400px; } body { font: 16px/1.5 system-ui, sans-serif; } p { height: 500px; }";
+    document.head.append(s);
+  }, 800);
+</script>
+</body>
+</html>

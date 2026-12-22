@@ -26,7 +26,8 @@
   window.takeoverTransitions = [];
   addEventListener('transitionrun', (event) => { if (!document.documentElement.classList.contains('scenes-settled')) takeoverTransitions.push(event.propertyName); }, true);
 </script>
-<script src="/assets/scenes/scenes.js" defer></script>
+<script>document.documentElement.classList.add('scenes')</script>
+<script src="/assets/scenes/scenes.js" defer onerror="document.documentElement.classList.remove('scenes')"></script>
 </head>
 <body>
 <canvas data-field data-drift="0,1" aria-hidden="true" style="--field-ground: #101418; --field-a: #e9b44c; --field-b: #f2efe8"></canvas>
@@ -43,7 +44,7 @@
     <div class="stage">
       <h2>Two breads</h2>
       <ol data-steps>
-        <li data-step id="samoon"><h3>Samoon</h3><p>500 IQD</p><a href="#samoon">Order samoon</a></li>
+        <li data-step class="is-on" id="samoon"><h3>Samoon</h3><p>500 IQD</p><a href="#samoon">Order samoon</a></li>
         <li data-step id="naan"><h3>Naan</h3><p>750 IQD</p><a href="#naan">Order naan</a></li>
       </ol>
     </div>

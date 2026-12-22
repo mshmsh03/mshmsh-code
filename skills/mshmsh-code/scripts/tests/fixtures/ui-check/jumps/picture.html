@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nan u Chai: the oven</title>
+<!-- The planted fault: a picture with no width and height, so the text below it is pushed down by
+     the picture's whole height when it arrives. Over 0.25, so a FAIL. In the same instant a short
+     line is added at the end of the page: the report must blame the picture, not the line. -->
+<style>
+  body { margin: 0; padding: 16px; font: 16px/1.5 system-ui, sans-serif; color: #1a1a1a; background: #fff; }
+  img { display: block; max-width: 100%; }
+  .story { min-height: 500px; }
+</style>
+</head>
+<body>
+<h1>The oven</h1>
+<img class="oven" src="oven.svg" alt="The clay oven">
+<p class="story">Built in 1998 from river clay. It is lit at four every morning and takes an hour to get hot.</p>
+<script>
+  new ResizeObserver((list, watcher) => {
+    if (list[0].contentRect.height < 100) return;
+    watcher.disconnect();
+    const line = document.createElement("p");
+    line.className = "line";
+    line.textContent = "Photo: Shilan";
+    document.body.append(line);
+  }).observe(document.querySelector(".oven"));
+</script>
+</body>
+</html>

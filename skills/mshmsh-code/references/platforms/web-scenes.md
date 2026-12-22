@@ -64,9 +64,15 @@ The working code is in `assets/scenes/` in this skill: `scenes.js` and `scenes.c
 
 ## 3. The two files
 
-Load `scenes.css` before the page's own stylesheet and `<script src="scenes.js" defer></script>` in the head.
+Load `scenes.css` before the page's own stylesheet, and these two lines in the head:
 
-- `scenes.js` adds the class `scenes` to `<html>` when it runs. `scenes.css` pins and hides nothing without that class, so the page reads in full if the script fails or is blocked.
+```html
+<script>document.documentElement.classList.add("scenes")</script>
+<script src="scenes.js" defer onerror="document.documentElement.classList.remove('scenes')"></script>
+```
+
+- `scenes.css` pins and hides nothing without the class `scenes` on `<html>`. The first line sets it before anything is drawn. Without that line the page is drawn flat, then jumps when the script arrives: on a slow phone the three test pages had a layout shift of 0.66 to 0.93 (over 0.25 is poor), and 0 with it. If the script fails or is blocked, `onerror` takes the class off and the page reads in full.
+- Give the first step of a scene `class="is-on"` in the HTML, so it shows before the script arrives.
 - It writes each scene's progress into the CSS variable `--p`, splits `data-fill` text into words, turns steps on one at a time, measures tracks, stacks and fitted type, names the ground, draws the field, and plays or pauses the video.
 - Nothing transitions in the two frames while it takes over the page, so a section never fades from its still look into its scene.
 - When a control gets keyboard focus inside a step, a track or a covered stack panel, it scrolls the page so the control is on screen and uncovered.
@@ -136,7 +142,7 @@ Each move below is in the two files. The page adds the attribute and its own loo
   <div class="stage">
     <h2>Three breads</h2>
     <ol data-steps>
-      <li data-step><h3 class="name"><span>Samoon</span></h3><p class="rest">500 IQD</p></li>
+      <li data-step class="is-on"><h3 class="name"><span>Samoon</span></h3><p class="rest">500 IQD</p></li>
       <li data-step><h3 class="name"><span>Naan</span></h3><p class="rest">750 IQD</p></li>
     </ol>
   </div>

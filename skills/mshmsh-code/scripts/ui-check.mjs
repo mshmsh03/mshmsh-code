@@ -6,7 +6,9 @@
 // phone held sideways or under the text spacing some readers set, text that can't reach twice
 // its size even at 500% zoom, small targets, number fields that lose what people type, and accessibility with
 // axe-core, checked again in dark mode when the page has one. It also counts the craft signs on each page
-// and across pages: font sizes, weights, spacing off a 4 px scale, corners, button heights, colours. No dependencies: it drives the
+// and across pages: font sizes, weights, spacing off a 4 px scale, corners, button heights, colours. And it looks at three things
+// that visitors meet and the maker doesn't: what jumps while the page loads on a slow phone, on a first visit; what a long name,
+// email or amount breaks in a list or a table; and a headline or a main button below the first screen. No dependencies: it drives the
 // browser over the DevTools protocol (needs Node 22+). With no axe-core in the project it fetches
 // axe-core's own file once from jsDelivr, at the version pinned below, and runs it only if its
 // SHA-256 matches (--no-axe: nothing is fetched, only the basic checks run).
@@ -29,6 +31,8 @@
 //   --wait=500         extra milliseconds after each page load (raise it for slow single-page apps)
 //   --click-wait=700   milliseconds to watch for an effect after each press
 //   --max-presses=40   presses per page at most
+//   --no-slow          leave out the first visit on a slow phone (it adds about 5 to 25 seconds a page;
+//                      a development server and a file from the disk are never measured)
 //   --json             print the results as JSON
 //   --allow-remote     allow a URL that isn't on this computer (a test copy, never production)
 //
@@ -59,7 +63,7 @@ function die(message) {
 function parseArgs(argv) {
   const o = {
     pages: 5, click: true, skip: DEFAULT_SKIP, axe: null, width: 1280, wait: 500,
-    clickWait: 700, maxPresses: 40, json: false, allowRemote: false, target: null,
+    clickWait: 700, maxPresses: 40, slow: true, json: false, allowRemote: false, target: null,
   };
   for (const arg of argv) {
     if (!arg.startsWith("--")) {
@@ -85,6 +89,7 @@ function parseArgs(argv) {
       case "wait": o.wait = num(); break;
       case "click-wait": o.clickWait = num(); break;
       case "max-presses": o.maxPresses = Math.floor(num()); break;
+      case "no-slow": o.slow = false; break;
       case "json": o.json = true; break;
       case "allow-remote": o.allowRemote = true; break;
       case "help": {
@@ -757,16 +762,26 @@ function pageHelpers() {
     }
     return out;
   };
-  const overflow = () => {
+  const overflow = (known = []) => {
     if (!document.querySelector('meta[name="viewport"]')) return { noViewport: true };
     const width = document.documentElement.clientWidth;
     if (document.documentElement.scrollWidth <= width + 1) return null;
+    // Inside a box that scrolls or hides what doesn't fit, going past the edge moves no page, and
+    // a fixed bar only follows the width the page already has.
+    const contained = (el) => {
+      for (let box = el; box && box !== document.body; box = box.parentElement) {
+        const s = css(box);
+        if (s.position === "fixed" || (box !== el && s.overflowX !== "visible")) return true;
+      }
+      return false;
+    };
     const culprits = [];
     for (const el of document.body.querySelectorAll("*")) {
       const r = el.getBoundingClientRect();
       if (r.right <= width + 1 || r.width < 1 || !visible(el)) continue;
       const parent = el.parentElement?.getBoundingClientRect();
       if (parent && parent.right > width + 1) continue;
+      if (known.some((k) => k.contains(el) || el.contains(k)) || contained(el)) continue;
       culprits.push(`${sel(el)} (to ${Math.round(r.right)} px)`);
       if (culprits.length >= 3) break;
     }
@@ -869,8 +884,269 @@ function pageHelpers() {
     };
   };
 
+  // A box people can see: it has a fill, a picture, or a border all round.
+  const painted = (el) => {
+    const s = css(el);
+    return rgba(s.backgroundColor)[3] > 0.05 || s.backgroundImage !== "none" || [s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth].every((w) => parseFloat(w) >= 1);
+  };
+  // A button, or a link dressed as one.
+  const buttonLike = (el) => el.matches('button, [role="button"], input[type="submit"], input[type="button"]')
+    || (el.tagName === "A" && painted(el) && parseFloat(css(el).paddingLeft) >= 8 && el.getBoundingClientRect().height >= 28);
+  const follows = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+  const textNodes = (root) => {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const out = [];
+    while (walker.nextNode()) if (text(walker.currentNode.data) && visible(walker.currentNode.parentElement)) out.push(walker.currentNode);
+    return out;
+  };
+
+  // The first screen: are the headline and the main button in view before anyone scrolls? The main
+  // button is the first one after the headline and before the next heading. With a long text or
+  // several fields in between it belongs to an article or a form, and its place is right. If the
+  // same button is in view somewhere else (the header), that will do.
+  const firstScreen = () => {
+    const h1 = [...document.querySelectorAll("h1")].find((h) => visible(h) && !srOnly(h));
+    if (!h1) return null;
+    const bottom = (el) => Math.round(el.getBoundingClientRect().bottom + scrollY);
+    const inView = (el) => bottom(el) <= innerHeight + 2;
+    const next = [...document.querySelectorAll("h2, h3, h4")].find((h) => visible(h) && follows(h1, h));
+    const buttons = [...document.querySelectorAll('a[href], button, [role="button"], input[type="submit"]')].filter((el) => visible(el) && buttonLike(el) && text(el.innerText || el.value));
+    const main = buttons.find((el) => follows(h1, el) && (!next || follows(el, next)));
+    const out = { headline: inView(h1) ? null : { selector: sel(h1), bottom: bottom(h1) }, button: null };
+    if (main && !inView(main)) {
+      const between = (el) => follows(h1, el) && follows(el, main);
+      const words = textNodes(document.body).filter((n) => !h1.contains(n) && between(n)).map((n) => text(n.data)).join(" ").split(" ").length;
+      const fields = [...document.querySelectorAll('input:not([type="hidden"]), select, textarea')].filter((el) => visible(el) && between(el)).length;
+      const twin = buttons.some((el) => el !== main && inView(el) && ((el.href && el.href === main.href) || nameOf(el) === nameOf(main)));
+      if (words <= 60 && fields <= 1 && !twin) out.button = { name: nameOf(main).slice(0, 60), selector: sel(main), bottom: bottom(main) };
+    }
+    return out.headline || out.button ? out : null;
+  };
+
+  // Worst-case text: a long but real name, email or amount in every place that people or a
+  // database fill in, to see what breaks. Those places are the rows of a table and the items of a
+  // list (three or more alike side by side). Menus, buttons and a page's own words are fixed, so
+  // they stay. Each value is compared with the page before it, and the page's text is put back.
+  const LONG = {
+    name: "Abdulrahman Mohammed-Ameen Al-Barzanji",
+    nameCkb: "عەبدولڕەحمان محەمەد ئەمین شێخ مارف بەرزنجی",
+    nameAr: "عبد الرحمن محمد أمين عبد الوهاب البرزنجي",
+    email: "alexandros.konstantinopoulos.featherstonehaugh@example.com",
+  };
+  const FIXED = 'nav, footer, form, [role="navigation"], [role="tablist"], [role="menu"], [role="menubar"], [aria-hidden="true"]';
+  const isEmail = (t) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t);
+  const isName = (t) => t.length <= 60 && /\p{L}{3}/u.test(t) && !isEmail(t) && !/\d/.test(t);
+  // An amount, given three more digits: a number with a currency or with thousands separators, or
+  // any count in a table. A year, a phone number, a time, a percentage and a step don't grow.
+  const moreDigits = (t, inTable) => {
+    const D = "0-9٠-٩۰-۹";
+    const numbers = t.match(new RegExp(`[${D}](?:[${D}.,٬٫]*[${D}])?`, "g")) || [];
+    if (numbers.length !== 1) return null;
+    const [number] = numbers;
+    const unit = t.replace(number, "").trim();
+    const money = /^(\p{Sc}|\p{Lu}{3}|د\.ع\.?|دینار|دينار)$/u.test(unit);
+    const grouped = new RegExp(`^[${D}]{1,3}([.,٬][${D}]{3})+([.,٫][${D}]{1,2})?$`).test(number);
+    const count = inTable && /^[1-9]\d{0,7}(\.\d{1,2})?$/.test(number) && !/^(19|20)\d\d$/.test(number);
+    if (!(money || (!unit && (grouped || count)))) return null;
+    const [, whole, decimals = ""] = number.match(new RegExp(`^(.*?)([.,٫][${D}]{1,2})?$`));
+    const separator = whole.match(/[.,٬]/)?.[0] || "";
+    const eight = String.fromCharCode((/[٠-٩]/.test(number) ? 0x660 : /[۰-۹]/.test(number) ? 0x6f0 : 0x30) + 8);
+    const digits = eight.repeat(whole.replace(/[.,٬]/g, "").length + 3);
+    return t.replace(number, (separator ? digits.replace(/\B(?=(.{3})+$)/g, separator) : digits) + decimals);
+  };
+  const longName = (n) => {
+    if (!/[\u0600-\u06ff]/.test(n.data)) return LONG.name;
+    return /[ەێۆڕڵڤ]/.test(n.data) || /^(ckb|ku)/i.test(n.parentElement.closest("[lang]")?.lang || "") ? LONG.nameCkb : LONG.nameAr;
+  };
+  const listItems = () => {
+    const items = new Set([...document.querySelectorAll('tbody tr, [role="row"]')].filter((row) => !row.querySelector("th[scope='col'], [role='columnheader']")));
+    for (const parent of document.body.querySelectorAll("*")) {
+      if (parent.childElementCount < 3) continue;
+      const alike = new Map();
+      for (const child of parent.children) {
+        if (!child.matches("li, article, div, a, figure") || css(child).display.startsWith("inline")) continue;
+        // A link that is only its words is something to press, not a card.
+        if (child.matches("a") && textNodes(child).length < 2) continue;
+        const key = [child.tagName, child.classList[0], ...[...child.children].map((c) => c.tagName)].join(" ");
+        alike.set(key, [...(alike.get(key) || []), child]);
+      }
+      for (const group of alike.values()) if (group.length >= 3) for (const child of group) items.add(child);
+    }
+    return [...items].filter((item) => visible(item) && !item.closest(FIXED) && !item.querySelector("h1") && text(item.textContent).split(" ").length <= 60);
+  };
+  const longText = async () => {
+    const rangeOf = (node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return range;
+    };
+    const rectOf = (node) => rangeOf(node).getBoundingClientRect();
+    const swaps = [];
+    const items = listItems();
+    // An email in only one of the items is the site's own address, not one of many people's.
+    const withEmail = new Map();
+    for (const item of items) if (textNodes(item).some((n) => isEmail(text(n.data)))) withEmail.set(item.parentElement, (withEmail.get(item.parentElement) || 0) + 1);
+    for (const item of items) {
+      const nodes = textNodes(item).filter((n) => !n.parentElement.closest("select, textarea, label, svg, [aria-hidden='true']") && ![...ancestors(n, item)].some(buttonLike));
+      const heading = item.querySelector("h2, h3, h4, h5, h6, strong, b, [class*='name' i], [class*='title' i]");
+      const title = nodes.find((n) => heading?.contains(n) && isName(text(n.data))) || nodes.find((n) => isName(text(n.data)));
+      for (const node of nodes) {
+        const was = text(node.data);
+        const amount = moreDigits(was, item.matches("tr, [role='row']"));
+        const [kind, now] = node === title ? ["name", longName(node)] : isEmail(was) && withEmail.get(item.parentElement) > 1 ? ["email", LONG.email] : amount ? ["amount", amount] : [];
+        if (kind) swaps.push({ node, item, el: node.parentElement, kind, now, was: node.data });
+      }
+    }
+    // Pictures, icons and buttons beside the text, and round or square boxes: they keep their size.
+    const rigid = new Map();
+    for (const item of new Set(swaps.map((s) => s.item))) {
+      rigid.set(item, [...item.querySelectorAll("*")].filter((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width < 12 || !visible(el) || el.parentElement.closest("svg, button")) return false;
+        return el.matches("img, svg, video, button, input") || (Math.abs(r.width - r.height) < 2 && r.width <= 128 && painted(el));
+      }).map((el) => ({ el, width: el.getBoundingClientRect().width })));
+    }
+    const look = ({ node, item, el }) => {
+      const r = rectOf(node);
+      let seen = { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity };
+      const state = { cut: 0, out: 0, box: "", over: new Set() };
+      for (const box of ancestors(node, item)) {
+        const s = css(box);
+        const b = box.getBoundingClientRect();
+        const side = Math.max(b.left - r.left, r.right - b.right);
+        const end = Math.max(b.top - r.top, r.bottom - b.bottom);
+        const when = (pattern) => (side > 2 && pattern.test(s.overflowX)) || (end > 2 && pattern.test(s.overflowY));
+        if (when(/auto|scroll|hidden|clip/)) seen = b;
+        if (when(/auto|scroll/)) break;
+        if (when(/hidden|clip/)) {
+          const shortened = (s.webkitLineClamp || "none") !== "none" || (s.textOverflow === "ellipsis" && end <= 2);
+          if (!shortened) Object.assign(state, { cut: Math.max(side, end), box: sel(box) });
+          break;
+        }
+        if ((box === item || painted(box)) && Math.max(side, end) > 1) {
+          Object.assign(state, { out: Math.max(side, end), box: sel(box) });
+          break;
+        }
+      }
+      // Line by line, and only the part that shows: words that share a line overlap as whole boxes.
+      const lines = [...rangeOf(node).getClientRects()];
+      const meet = (a, b) => Math.min(a.right, b.right, seen.right) - Math.max(a.left, b.left, seen.left) > 3 && Math.min(a.bottom, b.bottom, seen.bottom) - Math.max(a.top, b.top, seen.top) > 3;
+      for (const other of textNodes(item)) {
+        if (!el.contains(other) && [...rangeOf(other).getClientRects()].some((o) => lines.some((l) => meet(l, o)))) state.over.add(other.parentElement);
+      }
+      return state;
+    };
+    const wasWide = overflow();
+    const before = swaps.map(look);
+    for (const s of swaps) s.node.data = s.now;
+    // Layouts that a script sets (masonry, a slider) get a moment to follow.
+    await pause(200);
+    const after = swaps.map(look);
+    const out = [];
+    const stuckOut = [];
+    const report = (s, what, other, more) => {
+      const same = out.find((o) => o.what === what && o.selector === sel(s.el) && (what !== "squash" || o.other === other));
+      if (!same) out.push({ what, other, selector: sel(s.el), name: text(s.was), kind: s.kind, value: s.now, ...more });
+      else if (more?.by > same.by) same.by = more.by;
+    };
+    swaps.forEach((s, i) => {
+      const [a, b] = [before[i], after[i]];
+      const over = [...b.over].find((el) => !a.over.has(el));
+      if (b.cut > a.cut + 3) report(s, "cut", b.box);
+      else if (b.out > a.out + 3) {
+        stuckOut.push(s.el);
+        report(s, "out", b.box, { by: Math.round(b.out - a.out) });
+      }
+      else if (over && !out.some((o) => o.what === "over" && o.selector === sel(over) && o.other === sel(s.el))) report(s, "over", sel(over));
+    });
+    for (const [item, parts] of rigid) {
+      const widest = swaps.filter((s) => s.item === item).sort((a, b) => rectOf(b.node).width - rectOf(a.node).width)[0];
+      for (const { el, width } of parts) {
+        const now = el.getBoundingClientRect().width;
+        if (now < width * 0.85) report(widest, "squash", sel(el), { from: Math.round(width), to: Math.round(now) });
+      }
+    }
+    // Only what isn't explained by a text already named above.
+    const wide = wasWide ? null : overflow(stuckOut);
+    if (wide?.culprits?.length) out.push({ what: "sideways", other: wide.culprits.join(", "), selector: "", name: "" });
+    for (const s of swaps) s.node.data = s.was;
+    return out;
+  };
+  // The elements around a text node, from its own up to and including the item it belongs to.
+  const ancestors = function* (node, item) {
+    for (let el = node.parentElement; el; el = el.parentElement) {
+      yield el;
+      if (el === item) return;
+    }
+  };
+
+  // What jumps while the page loads: every layout shift, with what moved and what happened just
+  // before it: a picture that got its size, something added to a page already read, a class switched
+  // on the whole page, a late font.
+  // Started before any of the page's own scripts, and only on the slow second visit.
+  const moves = [];
+  const events = [];
+  const watchShifts = () => {
+    const MEDIA = "img, video, iframe";
+    const heights = new WeakMap();
+    const sizes = new ResizeObserver((list) => {
+      for (const { target, contentRect } of list) {
+        if (Math.abs(contentRect.height - (heights.get(target) || 0)) > 2) events.push({ at: performance.now(), kind: "picture", el: target, what: sel(target) });
+        heights.set(target, contentRect.height);
+      }
+    });
+    new MutationObserver((list) => {
+      for (const node of list.flatMap((m) => [...m.addedNodes])) {
+        if (node.nodeType !== 1) continue;
+        for (const el of [node, ...node.querySelectorAll(MEDIA)]) if (el.matches(MEDIA)) sizes.observe(el);
+        if (document.readyState !== "loading" && !node.matches("script, style, link, meta")) events.push({ at: performance.now(), kind: "added", el: node, what: sel(node) });
+      }
+    }).observe(document, { childList: true, subtree: true });
+    // A class that a script puts on <html> or <body> can lay the whole page out anew.
+    new MutationObserver((list) => {
+      for (const { target, oldValue } of list) {
+        if ((target !== document.documentElement && target !== document.body) || document.readyState === "loading") continue;
+        const was = (oldValue || "").split(/\s+/).filter(Boolean);
+        const added = [...target.classList].find((c) => !was.includes(c));
+        const gone = was.find((c) => !target.classList.contains(c));
+        const where = `<${target.tagName.toLowerCase()}>`;
+        if (added || gone) events.push({ at: performance.now(), kind: "class", what: added ? `put the class "${added}" on ${where}` : `took the class "${gone}" off ${where}` });
+      }
+    }).observe(document, { attributes: true, attributeFilter: ["class"], attributeOldValue: true, subtree: true });
+    // Each font on its own: the "loadingdone" event waits for the last of them.
+    const fonts = new Set();
+    const watchFonts = () => {
+      for (const font of document.fonts) {
+        if (fonts.has(font)) continue;
+        fonts.add(font);
+        font.loaded.then(() => events.push({ at: performance.now(), kind: "font", what: font.family.replace(/["']/g, "") }), () => {});
+      }
+    };
+    document.fonts.addEventListener("loading", watchFonts);
+    for (const when of ["DOMContentLoaded", "load"]) addEventListener(when, watchFonts);
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        const moved = entry.sources.map(({ node, previousRect: a, currentRect: b }) => {
+          const el = node?.nodeType === 1 ? node : node?.parentElement;
+          return el && { selector: sel(el), down: Math.round(b.y - a.y), across: Math.round(b.x - a.x), gone: !b.width || !b.height };
+        }).filter(Boolean);
+        moves.push({ at: entry.startTime, value: entry.value, moved });
+      }
+    }).observe({ type: "layout-shift", buffered: true });
+  };
+  // Read at the end, because a font can report itself just after the jump it made. Of what happened
+  // in the second before a jump, the thing as tall as the jump is the likeliest, then a class just
+  // switched on <html> or <body>, which changes much else at once, then whatever is nearest.
+  const shifts = () => moves.map(({ at, value, moved }) => {
+    const far = moved[0]?.gone ? 0 : Math.abs(moved[0]?.down || 0);
+    const near = events.filter((e) => e.at > at - 1000 && e.at < at + 200).sort((a, b) => Math.abs(a.at - at) - Math.abs(b.at - at));
+    const cause = near.find((e) => e.el?.isConnected && far && Math.abs(e.el.getBoundingClientRect().height - far) <= 24)
+      || near.find((e) => e.kind === "class" && e.at > at - 500 && e.at <= at) || near[0];
+    return { at, value, moved, cause: cause && { kind: cause.kind, what: cause.what } };
+  });
+
   window.__uic = {
-    clipped, spacing, textSizes, craft,
+    clipped, spacing, textSizes, craft, firstScreen, longText, watchShifts, shifts,
     links,
     controls: () => controls().map(({ el, ...rest }, i) => ({ ...rest, i })),
     prepare, startWatch, effects, noise, hasCanvas, kbStart, kbStep, kbUnreached, basic, contrastCheck, colours, numberFields, settleAll, axeRun, targets, overflow,
@@ -888,6 +1164,7 @@ class Page {
     this.log = [];
     this.seq = 0;
     this.urls = new Map();
+    this.loading = new Set();
     this.mainFrame = null;
     cdp.on((msg) => {
       if (msg.sessionId === sessionId) this.onEvent(msg.method, msg.params).catch(() => {});
@@ -917,6 +1194,8 @@ class Page {
       }
       case "Network.requestWillBeSent":
         this.urls.set(p.requestId, p.request.url);
+        // A video or a live stream can go on for as long as the page is open.
+        if (!/^(Media|EventSource|WebSocket|Ping)$/.test(p.type)) this.loading.add(p.requestId);
         if (p.type !== "Ping") this.push({ kind: "request", url: p.request.url, method: p.request.method, type: p.type, local: this.allowed(p.request.url) });
         break;
       case "Network.responseReceived":
@@ -924,7 +1203,11 @@ class Page {
           this.push({ kind: "bad-response", url: p.response.url, status: p.response.status, type: p.type });
         }
         break;
+      case "Network.loadingFinished":
+        this.loading.delete(p.requestId);
+        break;
       case "Network.loadingFailed":
+        this.loading.delete(p.requestId);
         if (!p.canceled && p.errorText !== "net::ERR_ABORTED" && p.errorText !== "net::ERR_BLOCKED_BY_CLIENT" && !/\/favicon\.ico(\?|$)/.test(this.urls.get(p.requestId) || "")) {
           this.push({ kind: "failed-load", url: this.urls.get(p.requestId) || "", error: p.errorText, type: p.type });
         }
@@ -1015,8 +1298,8 @@ class Page {
   }
 }
 
-async function openPage(cdp, opts, start) {
-  const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" });
+async function openPage(cdp, opts, start, visitor = {}) {
+  const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank", ...visitor });
   const { sessionId } = await cdp.send("Target.attachToTarget", { targetId, flatten: true });
   const page = new Page(cdp, sessionId, opts, start);
   for (const domain of ["Page.enable", "Runtime.enable", "Network.enable"]) await page.send(domain);
@@ -1026,7 +1309,7 @@ async function openPage(cdp, opts, start) {
   await page.send("Fetch.enable", { patterns: [{ urlPattern: "*", requestStage: "Request" }] });
   await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
   await page.scheme("light");
-  await cdp.send("Browser.setDownloadBehavior", { behavior: "deny" }).catch(() => {});
+  await cdp.send("Browser.setDownloadBehavior", { behavior: "deny", ...visitor }).catch(() => {});
   await page.desktop();
   return page;
 }
@@ -1091,6 +1374,7 @@ async function keyboardWalk(page, pageRecord, add) {
   const stops = [];
   let previous = null;
   let repeats = 0;
+  let nowhere = 0;
   let complete = false;
   for (let presses = 0; presses < 250; presses++) {
     await page.tab();
@@ -1101,7 +1385,8 @@ async function keyboardWalk(page, pageRecord, add) {
       add({ level: "FAIL", id: "no-focus-style", name: step.previous.name, selector: step.previous.selector, detail: "it looks the same with and without keyboard focus, so keyboard users can't see where they are" });
     }
     if (step.body) {
-      if (stops.length) { complete = true; break; }
+      // Back out of the page after the last stop, or nothing here takes focus at all.
+      if (stops.length || ++nowhere >= 5) { complete = true; break; }
       continue;
     }
     if (!step.first) {
@@ -1268,6 +1553,14 @@ async function checkPage(page, url, ctx) {
     if (l.anchorOk === false) add({ level: "FAIL", id: "broken-anchor", name: l.name, selector: l.selector, detail: `"${l.raw}" points at a part of the page that doesn't exist` });
   }
 
+  await page.evalSafe("__uic.settleAll()");
+  const low = await page.evalSafe("__uic.firstScreen()");
+  if (low) {
+    const parts = [low.headline && "the headline", low.button && `the main button "${low.button.name}"`].filter(Boolean);
+    const [first] = [low.headline, low.button].filter(Boolean);
+    add({ level: "WARN", id: "first-screen", name: "", selector: first.selector, detail: `at ${ctx.opts.width} x 800 ${parts.join(" and ")} ${parts.length > 1 ? "aren't" : "isn't"} on the first screen (${parts.length > 1 ? "they end" : "it ends"} at ${[low.headline, low.button].filter(Boolean).map((p) => p.bottom).join(" and ")} px), so people who don't scroll never see ${parts.length > 1 ? "them" : "it"}: put the picture beside the words instead of above them, or make the type and the space around it smaller` });
+  }
+
   await keyboardWalk(page, pageRecord, add);
   // The walk leaves focus somewhere (often a skip link that shows only while focused).
   await page.evalSafe("document.activeElement && document.activeElement.blur && document.activeElement.blur(), window.scrollTo({ top: 0, left: 0, behavior: 'instant' }), true");
@@ -1359,6 +1652,8 @@ async function checkPage(page, url, ctx) {
   await sleep(150);
   pageRecord.craft = await craftPass(page, add);
   await viewChecks(page, add, over);
+  await longTextPass(page, add);
+  if (ctx.opts.slow) await slowVisit(page, url, ctx, pageRecord, add);
 
   if (ctx.opts.click) await pressAll(page, url, add, ctx, pageRecord);
   return { pageRecord, links };
@@ -1454,6 +1749,102 @@ async function viewChecks(page, add, over) {
   }
   await page.desktop();
   await sleep(150);
+}
+
+// Long names, emails and amounts, at a common phone width and on the desktop. The values are
+// ui-check's own, so what they break is a WARN: whether text that long can come is for people to
+// say. Leaves the desktop view.
+const LONG_BREAKS = {
+  cut: (b, at) => `is cut off ${at}: ${b.other} hides what doesn't fit. Let it grow (min-height, not a fixed height), or end the text with an ellipsis`,
+  out: (b, at) => `sticks ${b.by} px out of ${b.other} ${at}: let it break (overflow-wrap: anywhere, no nowrap), with min-width: 0 when it sits in a flex or grid row`,
+  over: (b, at) => `runs over ${b.other} ${at}: put the two in one row that can wrap, instead of placing one on top of the other`,
+  squash: (b, at) => `squeezes ${b.other} from ${b.from} to ${b.to} px ${at}: give that flex-shrink: 0`,
+};
+async function longTextPass(page, add) {
+  const found = new Map();
+  for (const width of [360, page.opts.width]) {
+    await (width === page.opts.width ? page.desktop() : page.at(width));
+    await sleep(200);
+    for (const b of (await page.evalSafe("__uic.longText()")) || []) {
+      const key = b.what === "sideways" ? b.what : [b.what, b.selector, b.other].join("|");
+      if (!found.has(key)) found.set(key, { ...b, widths: [] });
+      found.get(key).widths.push(width);
+    }
+  }
+  for (const b of found.values()) {
+    const at = `at ${b.widths.join(" and ")} px wide`;
+    const detail = b.what === "sideways"
+      ? `with long names, emails and amounts in its lists the page scrolls sideways ${at}; sticking out: ${b.other}: let it wrap, or give a wide table its own box to scroll in (overflow-x: auto)`
+      : `a long ${b.kind} ("${b.value}") ${LONG_BREAKS[b.what](b, at)}`;
+    add({ level: "WARN", id: "long-text", name: b.name.slice(0, 60), selector: b.selector, detail });
+  }
+}
+
+// A first visit on a slow phone: the page once more in a clean browser profile (nothing cached,
+// nothing saved), 390 px wide, on DevTools' "Slow 4G" and with a processor four times slower. What
+// jumps while it loads is added up the way Chrome does for Core Web Vitals (CLS): jumps less than
+// a second apart make a group of at most five seconds, and the worst group counts. Up to 0.1 is
+// good, over 0.25 is poor.
+const SLOW = { latency: 562.5, down: (1.6e6 * 0.9) / 8, up: (750e3 * 0.9) / 8, processor: 4, quiet: 2500, longest: 25000 };
+const DEV_SERVER = /\/@vite\/client|webpack-hmr|hmr-client|\/_next\/static\/development\/|react-refresh|livereload\.js|browser-sync-client/;
+const PUSHED = {
+  picture: (what) => [`right after ${what} got its size`, "give it width and height in the HTML (or an aspect-ratio), so its space is kept"],
+  added: (what) => [`right after ${what} was added`, "keep its space from the start, or lay it over the page"],
+  class: (what) => [`right after a script ${what}`, "do that in a short script in the <head>, so the page is drawn that way from the start"],
+  font: (what) => [`right after the font ${what} arrived`, "match the font shown before it (size-adjust and ascent-override in @font-face; next/font does it by itself)"],
+};
+async function slowVisit(page, url, ctx, pageRecord, add) {
+  const unmeasured = (why) => add({ level: "UNVERIFIED", id: "layout-shift", page: "", name: "", selector: "", detail: `what jumps while the page loads wasn't measured: ${why}` });
+  if (ctx.start.protocol === "file:") return unmeasured("the page was opened as a file, and nothing arrives slowly from a disk. Serve the folder (npx serve) to check it");
+  if (page.log.some((e) => e.kind === "request" && DEV_SERVER.test(e.url))) return unmeasured("this is a development server, which sends styles and scripts in another way than the finished site. Build the site and run ui-check on that");
+  const { browserContextId } = await page.cdp.send("Target.createBrowserContext");
+  try {
+    const slow = await openPage(page.cdp, ctx.opts, ctx.start, { browserContextId });
+    await slow.send("Page.addScriptToEvaluateOnNewDocument", { source: "__uic.watchShifts();" });
+    await slow.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await slow.send("Network.emulateNetworkConditions", { offline: false, latency: SLOW.latency, downloadThroughput: SLOW.down, uploadThroughput: SLOW.up });
+    await slow.send("Emulation.setCPUThrottlingRate", { rate: SLOW.processor });
+    const began = Date.now();
+    const { errorText } = await slow.send("Page.navigate", { url });
+    if (errorText) return unmeasured(`${pageRecord.page} didn't open for a first-time visitor (${errorText})`);
+    let quietSince = 0;
+    let finished = false;
+    while (!finished && Date.now() - began < SLOW.longest) {
+      await sleep(100);
+      const loaded = (await slow.evalSafe("document.readyState")) === "complete";
+      if (!loaded || slow.loading.size) quietSince = 0;
+      else quietSince ||= Date.now();
+      finished = quietSince > 0 && Date.now() - quietSince >= SLOW.quiet;
+    }
+    const moves = await slow.evalSafe("__uic.shifts()");
+    if (!moves) return unmeasured(`${pageRecord.page} stopped answering on a slow phone`);
+    const worst = worstShifts(moves);
+    pageRecord.slowPhone = { shift: Math.round(worst.value * 1000) / 1000, finished };
+    if (worst.value > 0.1) {
+      const biggest = worst.shifts.reduce((a, b) => (b.value > a.value ? b : a));
+      const [first, ...rest] = biggest.moved;
+      const way = !first ? "" : first.gone ? "off the screen" : Math.abs(first.down) >= Math.abs(first.across) ? `${Math.abs(first.down)} px ${first.down < 0 ? "up" : "down"}` : `${Math.abs(first.across)} px sideways`;
+      const [when, fix] = biggest.cause ? PUSHED[biggest.cause.kind](biggest.cause.what) : ["", "keep the space of everything that comes late: width and height on pictures, a min-height for what a script fills in, a fallback font of the same size"];
+      add({
+        level: worst.value > 0.25 ? "FAIL" : "WARN", id: "layout-shift", name: "", selector: first?.selector || "",
+        detail: `on a slow phone the page jumps while it loads (layout shift ${worst.value.toFixed(2)}; up to 0.1 is good, over 0.25 is poor)${first ? `: ${first.selector} moved ${way}${rest.length ? `, with ${rest.length} more` : ""}` : ""}${when ? `, ${when}` : ""}: ${fix}`,
+      });
+    } else if (!finished) unmeasured(`${pageRecord.page} was still loading after ${SLOW.longest / 1000} s on a slow phone (up to then nothing jumped much)`);
+  } finally {
+    await page.cdp.send("Target.disposeBrowserContext", { browserContextId }).catch(() => {});
+  }
+}
+function worstShifts(shifts) {
+  let worst = { value: 0, shifts: [] };
+  let group = null;
+  for (const s of shifts) {
+    if (!group || s.at - group.last >= 1000 || s.at - group.first >= 5000) group = { value: 0, first: s.at, shifts: [] };
+    group.value += s.value;
+    group.last = s.at;
+    group.shifts.push(s);
+    if (group.value > worst.value) worst = { value: group.value, shifts: [...group.shifts] };
+  }
+  return worst;
 }
 
 async function main() {
@@ -1565,6 +1956,7 @@ async function main() {
       const c = p.craft;
       out.push(`Craft on ${p.page}: ${c.sizes.length} font sizes, ${c.weights.length} weights, ${c.lineHeights.length} line heights, ${c.textColours} text colours, corners ${c.radii.join("/") || "none"}, buttons ${c.buttonHeights.join("/") || "none"} px, ${c.spacingOnScale}% of spacing on a 4 px scale`);
     }
+    for (const p of pages) if (p.slowPhone) out.push(`Slow phone on ${p.page}: layout shift ${p.slowPhone.shift}${p.slowPhone.finished ? "" : " (still loading when the check stopped)"}`);
     out.push(`Checked ${summary.pages} page${summary.pages === 1 ? "" : "s"}, ${summary.linksChecked} same-site links (not followed: ${summary.externalLinksNotChecked} to other sites, ${summary.otherLinksNotChecked} phone, mail or app links), pressed ${summary.pressed} controls.`);
     out.push(`Result: ${summary.fail} FAIL, ${summary.warn} WARN, ${summary.unverified} UNVERIFIED.`);
     console.log(out.join("\n"));

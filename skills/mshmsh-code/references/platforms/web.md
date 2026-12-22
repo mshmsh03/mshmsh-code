@@ -103,7 +103,7 @@ Every screen that loads data has **loading, empty, error and success** states, d
 - **Long text:**
   - Use `truncate`, `line-clamp` or `overflow-wrap: anywhere`.
   - Flex children need `min-width: 0` or truncation silently fails.
-  - Test empty, short, average and very long strings, because translations change length.
+  - Test empty, short, average and very long strings, because translations change length. `ui-check` puts a long name, email and amount into every list and table and says what breaks.
 - **Tables on phones stay tables:** a real `<table>` in a wrapper that scrolls sideways (`tabindex="0"`, `role="region"` and an `aria-label`). Turning rows into cards with `display: block` drops the table for screen readers. A table has a `<caption>` and `scope` on its headers. A sortable header is a `<button>` inside the `<th>`, with `aria-sort` on the `<th>`.
 - **Numbers and typography:**
   - `font-variant-numeric: tabular-nums` (`tabular-nums`) on prices, totals, tables and timers.
@@ -190,7 +190,7 @@ Every screen that loads data has **loading, empty, error and success** states, d
 - **Valid HTML and landmarks:** the browser quietly repairs mistakes that then break the layout and screen readers: `<div/>` from JSX habit (only void elements such as `<img>` close themselves), a `<div>` inside a `<p>`, a button inside a link, duplicate `id`s. Run `npx html-validate` on the built pages (MIT, runs in Node and CI) or the W3C Nu validator. One `<header>`, a `<nav>` with an `aria-label` when there are two, one `<main>`, one `<footer>`: every piece of content sits inside a landmark.
 - **The built folder:** `scripts/site-check.mjs <folder>` reads every page without a browser: charset, viewport, titles, canonical, absolute `og:image`, `lang` and `dir`, self-closed tags, hreflang codes, robots.txt and sitemap.xml (`../build/shipping.md` §7).
 - **Runtime checks:**
-  - This skill's `scripts/ui-check.mjs` on the local app: every button pressed, links checked, a Tab walk with focus visibility, overflow at 320 px and at the widths up to 1024, target sizes, number fields, and axe-core in light and dark mode (it fetches axe once when the project has none) (`../build/testing.md` §8).
+  - This skill's `scripts/ui-check.mjs` on the local app: every button pressed, links checked, a Tab walk with focus visibility, overflow at 320 px and at the widths up to 1024, target sizes, number fields, what jumps on a slow first visit, what long text breaks, the first screen, and axe-core in light and dark mode (it fetches axe once when the project has none) (`../build/testing.md` §8).
   - axe in the E2E tests (`@axe-core/playwright`), then Lighthouse.
   - Tab through every flow by hand, then use TalkBack or VoiceOver.
   - In DevTools' Rendering panel, emulate reduced motion, dark mode and vision deficiencies.
@@ -227,7 +227,7 @@ Real-user INP and LCP exist on iPhones only from Safari 26.2 (December 2025). Fi
 - Give images, iframes and embeds width/height or `aspect-ratio`.
 - Reserve space for banners, cookie notices and toasts, or overlay them.
 - Tune fallback-font metrics (`size-adjust`, `ascent-override`); `next/font` does this automatically. Safari has applied `size-adjust` since Safari 17, but `ascent-override`, `descent-override` and `line-gap-override` only since 27.3 (December 2026; webstatus.dev's "font metric overrides" became Baseline then), so on older iPhones the vertical part of the shift stays: check in WebKit, and use `font-display: optional` or preload the one face above the fold where it matters.
-- Find the *trigger* of the shift, not just the element that moved. Re-test after interactions.
+- Find the *trigger* of the shift, not just the element that moved. `ui-check` loads the built site on a slow phone and names both (`../build/testing.md` §8). It covers the first screen while the page loads, so look yourself at what moves after a press or further down.
 
 **Prerendering:** Speculation Rules (`<script type="speculationrules">`, `eagerness: "moderate"`) prerender likely next pages in Chromium (and Safari 27.3, per webstatus.dev). Exclude logout and cart.
 

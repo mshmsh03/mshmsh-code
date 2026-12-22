@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nan u Chai: in the oven now</title>
+<!-- The planted fault: the page is drawn one way, then ready.js arrives and puts a class on <html>
+     whose styles make the first section taller than the phone, so the hours leave the screen. In the
+     same moment a word is added and the picture grows, to about the height at which the hours stood,
+     but the report must blame the class. -->
+<style>
+  body { margin: 0; padding: 16px; font: 16px/1.5 system-ui, sans-serif; color: #1a1a1a; background: #fff; }
+  .oven { display: block; width: 60px; height: 45px; }
+  .ready .oven { width: 256px; height: 192px; }
+  .ready .now { min-height: 860px; }
+  .hours { min-height: 560px; border: 1px solid #767676; padding: 16px; box-sizing: border-box; }
+</style>
+<script src="ready.js" defer></script>
+</head>
+<body>
+<section class="now">
+  <h1>In the oven now</h1>
+  <p class="what">Samun until eight, then kade.</p>
+  <img class="oven" src="oven.svg" alt="The oven">
+</section>
+<div class="hours"><p>Six in the morning to two in the afternoon, every day but Friday.</p></div>
+</body>
+</html>

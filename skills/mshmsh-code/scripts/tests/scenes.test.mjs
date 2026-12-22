@@ -1,5 +1,5 @@
-// Tests for assets/scenes/: two small pages built with scenes.js and scenes.css must pass ui-check
-// with no FAIL and no WARN, and Tab must reach the control inside every step, stack panel and
+// Tests for assets/scenes/: small pages built with scenes.js and scenes.css must pass ui-check
+// with no FAIL and no WARN, on a slow first visit too, and Tab must reach the control inside every step, stack panel and
 // track item, in order. Each page also checks itself and logs an error when a move is wrong.
 // Needs Chrome or Edge. Without one it says so and passes, unless UI_CHECK_REQUIRE_BROWSER=1 (CI).
 // Run from the repo root: node skills/mshmsh-code/scripts/tests/scenes.test.mjs
@@ -34,6 +34,7 @@ const pinning = [...css.matchAll(/([^{}]+)\{[^{}]*position: sticky[^{}]*\}/g)].m
 check(pinning.length > 0 && pinning.every((selector) => selector.startsWith(".scenes ")), "scenes.css pins only under .scenes, so the page reads without the script");
 const moving = [...css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/@media[^{]+\{/g, "").matchAll(/([^{}]+)\{[^{}]*(?:clip-path|transform|opacity)\s*:[^{}]*\}/g)].map((m) => m[1].trim());
 check(moving.length > 0 && moving.every((selector) => /^\.scenes[ []/.test(selector)), "scenes.css clips, moves and dims only under .scenes");
+check(/root\.classList\.add\('scenes'\)/.test(fs.readFileSync(js, "utf8")), "scenes.js sets the class itself too, for a page without the line in its head");
 check(!/:not\(\[data-scene="arrive"\]\)/.test(css), "scenes.css does not pin a crossing scene");
 
 // The skill folder, served so the test page can load /assets/scenes/.
@@ -80,6 +81,12 @@ try {
     const stops = (result.pages[0]?.keyboard ?? []).map((s) => s.name);
     const places = wanted.map((name) => stops.indexOf(name));
     if (wanted.length) check(places.every((at, i) => at >= 0 && (i === 0 || at > places[i - 1])), `${file}: Tab reaches ${wanted.join(", ")}, in order (${stops.join(", ")})`);
+  }
+  // scenes.js never arrives (blocked, or a wrong path): the page must read in full, flat.
+  const gone = await run(script, [base + "missing.html", "--pages=1", "--json", "--no-axe", "--no-click", "--no-slow"]);
+  if (gone.code !== 2) {
+    const fails = JSON.parse(gone.stdout).findings.filter((f) => f.level === "FAIL").map((f) => `${f.id} ${f.detail}`);
+    check(fails.length === 1 && /gone\.js/.test(fails[0]), `missing.html: the missing script is the only FAIL, and the page reads flat without it (${fails.join("; ")})`);
   }
 } finally {
   server.close();

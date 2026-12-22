@@ -1,8 +1,11 @@
 /* scenes.js: scroll progress for pinned, arriving and crossing sections, text that fills in,
    sideways tracks, stacks, grounds, type that fits its line, one field drawn in WebGL, and a video slot.
-   Plain JS, no library. Copy it next to the page with scenes.css and load it with
-   <script src="scenes.js" defer></script>. How to use each part: references/platforms/web-scenes.md
-   in the mshmsh-code skill.
+   Plain JS, no library. Copy it next to the page with scenes.css and load it with these two lines in
+   the head. The first lays the scenes out before anything is drawn, or the page jumps when this file
+   arrives; onerror gives the flat page back if it never does.
+     <script>document.documentElement.classList.add('scenes')</script>
+     <script src="scenes.js" defer onerror="document.documentElement.classList.remove('scenes')"></script>
+   How to use each part: references/platforms/web-scenes.md in the mshmsh-code skill.
    A page that swaps its content by script (a router, a curtain between pages) calls scenes.stop()
    before the old content goes and scenes.start() once the new content is in. */
 (() => {
@@ -13,7 +16,7 @@
      The field and the video still move there. scenes.css uses the same condition. */
   const flat = matchMedia('(prefers-reduced-motion: reduce), (max-height: 28rem)');
   const clamp = (v) => Math.min(1, Math.max(0, v));
-  root.classList.add('scenes'); // scenes.css pins nothing and hides nothing until this line has run
+  root.classList.add('scenes'); // for a page without that first line: scenes.css pins and hides nothing until the class is there
   /* Nothing transitions while the script takes over a page already drawn without it, or a section
      fades from its still look into its scene. Transitions come back two frames later. */
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('scenes-settled')));
