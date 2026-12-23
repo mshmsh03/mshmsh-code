@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.15.1 (2026-12-23)
+
+`ui-check.mjs` and `world-stills.mjs` leave nothing in the temp folder any more. On one Windows laptop ui-check's browser folders had piled up to 429 of them, 5.8 GB.
+
+- **The browser's folder.** Its helper programs use it for up to a few seconds after the browser closes, and Windows can't delete a folder in use. `rmSync` doesn't wait there, also with `maxRetries` (measured on Node 24.18: it gave up after 1 to 2 ms), and the error was hidden. Both scripts now try for up to 10 s, and say so when the folder still can't go.
+- **What the browser downloads for itself.** Chrome puts parts of its own straight in Temp and leaves them there when it closes early: 442 of them, 2 GB, on the same laptop. It now gets its own folder as its temp folder, so they go with it.
+- **A browser that stops at the start,** or isn't ready within 30 s, left its folder too. Not any more.
+- **`testing.md` §8:** a browser script of your own does the same. One-off scripts had left another 229 folders, 8.2 GB.
+- Tests: a new `temp` part in `ui-check.test.mjs` runs both scripts with an empty temp folder while another program uses the browser's folder; all 4 of its checks fail on the old scripts. The `axe` part no longer leaves an empty folder when only other parts run.
+
 ## 2.15.0 (2026-12-22)
 
 The guard hook works out where a delete lands, instead of looking for a few fixed targets. Of 21 harmful commands handed to it as text, the old one stopped 1: `rm -rf ~/Documents` and `rd /s /q` on the Desktop passed. It also blocked five harmless ones that only mention a command. Now all 21 are stopped, and the harmless ones pass. Reading the `careful` hook in gstack (MIT, credited in the README) showed the gaps; the code and the words are this skill's own.

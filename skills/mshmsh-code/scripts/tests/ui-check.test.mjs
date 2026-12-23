@@ -4,7 +4,7 @@
 // Run from the repo root: node scripts/tests/ui-check.test.mjs
 // After a change, only the parts it touches: node scripts/tests/ui-check.test.mjs jumps long
 
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
@@ -15,7 +15,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const script = path.join(here, "..", "ui-check.mjs");
 const root = path.join(here, "fixtures", "ui-check");
 
-const PARTS = ["bad", "good", "trap", "nofocus", "dark", "midwidth", "spacing", "cards", "craft", "first", "long", "jumps", "axe", "file"];
+const PARTS = ["bad", "good", "trap", "nofocus", "dark", "midwidth", "spacing", "cards", "craft", "first", "long", "jumps", "axe", "file", "temp"];
 const only = process.argv.slice(2);
 for (const name of only) {
   if (!PARTS.includes(name)) {
@@ -30,8 +30,9 @@ const check = (ok, label) => {
   console.log(`${ok ? "ok  " : "FAIL"} ${label}`);
   if (!ok) failures++;
 };
-const run = (args, env = {}) => new Promise((resolve) => {
-  execFile(process.execPath, [script, ...args], { timeout: 300000, maxBuffer: 20 * 1024 * 1024, env: { ...process.env, ...env } }, (error, stdout, stderr) => {
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const run = (args, env = {}, file = script) => new Promise((resolve) => {
+  execFile(process.execPath, [file, ...args], { timeout: 300000, maxBuffer: 20 * 1024 * 1024, env: { ...process.env, ...env } }, (error, stdout, stderr) => {
     resolve({ code: error ? (typeof error.code === "number" ? error.code : -1) : 0, stdout, stderr });
   });
 });
@@ -308,7 +309,7 @@ try {
 
     // axe-core: with no copy in the project, ui-check fetches the pinned version once and runs it
     // only if its SHA-256 matches.
-    const cache = fs.mkdtempSync(path.join(os.tmpdir(), "ui-check-axe-test-"));
+    const cache = wanted("axe") && fs.mkdtempSync(path.join(os.tmpdir(), "ui-check-axe-test-"));
     const withRealAxe = ["--pages=1", "--json", "--wait=200", "--no-slow"];
     if (wanted("axe")) try {
       const fake = await run([`${base}/good/index.html`, ...withRealAxe], { UI_CHECK_AXE_URL: `${base}/axe-tampered.js`, UI_CHECK_AXE_CACHE: cache });
@@ -349,6 +350,37 @@ try {
     if (fromFile) {
       check(file.code === 0 && fromFile.summary.fail === 0, `a page opened as a file works too (exit ${file.code})`);
       check(fromFile.findings.some((f) => f.level === "UNVERIFIED" && f.id === "layout-shift" && /file/.test(f.detail)), "a page opened as a file: loading isn't measured, since nothing arrives slowly from a disk, and the report says so");
+    }
+
+    // Nothing stays in the temp folder: not the folder of a browser that stops at the start, not the folder of
+    // one that did its work (its helpers use it for up to a few seconds more, and Windows can't delete a folder
+    // in use), and not what the browser downloads for itself. world-stills.mjs starts its browser the same way.
+    if (wanted("temp")) for (const [name, code, ...options] of [["ui-check", 0, "--pages=1", "--no-click", ...common], ["world-stills", 1]]) {
+      const temp = fs.mkdtempSync(path.join(os.tmpdir(), "ui-check-temp-test-"));
+      const start = (env) => run([`${base}/good/index.html`, ...options], { TEMP: temp, TMP: temp, TMPDIR: temp, ...env }, path.join(here, "..", `${name}.mjs`));
+      // Off Windows the browser keeps its own temporary files in /tmp, which the system empties.
+      const left = () => fs.readdirSync(temp).filter((n) => process.platform === "win32" || n.startsWith(`${name}-`)).join(", ");
+
+      // Node in place of the browser: it refuses the browser's options and stops.
+      const stopped = await start({ UI_CHECK_BROWSER: process.execPath });
+      check(/stopped at start/.test(stopped.stderr) && !left(), `${name}: a browser that stops at the start leaves nothing in the temp folder${left() && ` (left: ${left()})`}`);
+
+      let ended = null;
+      start().then((r) => { ended = r; });
+      const until = async (what) => { while (!ended && !what()) await sleep(50); };
+      const ready = () => fs.readdirSync(temp).map((n) => path.join(temp, n, "DevToolsActivePort")).find((f) => fs.existsSync(f));
+      await until(ready);
+      const port = ready();
+      const busy = port && path.join(path.dirname(port), "zz-busy");
+      if (busy) fs.mkdirSync(busy);
+      const helper = busy && spawn(process.execPath, ["-e", "setTimeout(() => {}, 120000)"], { cwd: busy, stdio: "ignore" });
+      // The first try to delete takes the rest of the folder away and stops at the part in use.
+      await until(() => !fs.existsSync(port));
+      await sleep(1000);
+      if (helper) helper.kill();
+      await until(() => false);
+      check(helper && ended.code === code && !left(), `${name}: nothing stays in the temp folder, also when a program still used the browser's folder as it closed (exit ${ended.code}${left() && `; left: ${left()}`})`);
+      await fs.promises.rm(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     }
   }
 } finally {
