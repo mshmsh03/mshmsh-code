@@ -146,7 +146,7 @@ const testing = read("build/testing.md");
 const level = section(testing, "## 1. What to test");
 check(/trophy/i.test(level) && /pyramid/i.test(level) && /rules|policies/i.test(level), "testing.md §1: the mix follows where the risk is (pyramid or trophy), and a Supabase or Firebase app tests its rules most");
 check(/StrykerJS/.test(testing) && /mutmut/.test(testing) && /fast-check/.test(testing) && /Hypothesis/.test(testing), "testing.md §3: mutation tools by name, and property tests for money, dates and digits");
-check(/--user-data-dir[^\n]*TEMP[^\n]*TMP[^\n]*closeBrowser/.test(section(testing, "## 8.")), "testing.md §8: a browser script of your own deletes the browser's folder, and waits until Windows lets go of it");
+check(/--user-data-dir[^\n]*TEMP[^\n]*TMP[^\n]*until it is gone[^\n]*closeBrowser/.test(section(testing, "## 8.")), "testing.md §8: a browser script of your own deletes the browser's folder, and waits until Windows lets go of it");
 check(/k6/.test(testing) && /autocannon/.test(testing) && /p95/.test(testing), "testing.md: a load check before launch with a free tool and a pass line");
 check(/CI/.test(section(testing, "## 6. E2E")) && /same (OS|image)|Docker image/i.test(section(testing, "## 6. E2E")), "testing.md §6: screenshot baselines made where CI runs them");
 const shipAll = read("build/shipping.md");

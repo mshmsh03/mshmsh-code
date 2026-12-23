@@ -184,17 +184,18 @@ function findBrowser() {
   return candidates.find((p) => p && fs.existsSync(p)) || null;
 }
 
-// Stops the browser and deletes its folder. The browser's helpers use files there for up to a few seconds
-// after it closes, and Windows can't delete a file in use. rmSync gives up at once there, also with
-// maxRetries, so try until the folder is gone.
+// Stops the browser and deletes its folder. The browser's helpers use files there a while longer, and Windows
+// can't delete a file in use: under a second as a rule, 19 s with eight browsers side by side. rmSync gives up
+// at once there, also with maxRetries, and can return without an error while the folder is still there, so try
+// until it is gone.
 async function closeBrowser({ proc, profile }) {
   try { proc.kill(); } catch {}
-  const until = Date.now() + 10000;
+  const until = Date.now() + 60000;
   for (;;) {
     await sleep(100);
-    try { return fs.rmSync(profile, { recursive: true, force: true }); } catch (e) {
-      if (Date.now() > until) return console.error(`ui-check: could not delete the browser's folder ${profile} (${e.code})`);
-    }
+    try { fs.rmSync(profile, { recursive: true, force: true }); } catch {}
+    if (!fs.existsSync(profile)) return;
+    if (Date.now() > until) return console.error(`ui-check: could not delete the browser's folder ${profile}: something still uses it`);
   }
 }
 

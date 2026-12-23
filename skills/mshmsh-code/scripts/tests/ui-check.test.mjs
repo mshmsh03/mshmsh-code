@@ -56,7 +56,14 @@ const parse = (r, label) => {
 // A small static server for the test pages (the check runs in a child process, so this stays responsive).
 const types = { ".html": "text/html; charset=utf-8", ".svg": "image/svg+xml", ".json": "application/json", ".js": "text/javascript", ".ttf": "font/ttf" };
 let firstVisitor = true;
+let tabs = 0;
 const server = http.createServer((req, res) => {
+  // The page with nothing to focus reports every Tab press.
+  if (req.url === "/nofocus/tab") {
+    tabs++;
+    res.writeHead(204).end();
+    return;
+  }
   if (req.url.endsWith("/once.html")) {
     if (!firstVisitor && !/visited=1/.test(req.headers.cookie || "")) return req.socket.destroy();
     firstVisitor = false;
@@ -146,12 +153,10 @@ try {
     if (trapped) check(trapped.findings.some((f) => f.level === "FAIL" && f.id === "keyboard-trap" && /Day/.test(f.name)), "trap page: a date field that never lets Tab go is still a keyboard trap");
 
     // A page where Tab lands nowhere: the walk stops after a few presses, and the clickable <div> is named.
-    const began = Date.now();
     const nofocus = wanted("nofocus") && parse(await run([`${base}/nofocus/index.html`, "--pages=1", ...common]), "page with nothing to focus");
     if (nofocus) {
-      const seconds = Math.round((Date.now() - began) / 1000);
       check(nofocus.findings.some((f) => f.level === "FAIL" && f.id === "not-keyboard-reachable" && /Holidays too/.test(f.name)), "page with nothing to focus: its only control, a clickable <div>, is a FAIL");
-      check(seconds < 25, `page with nothing to focus: the Tab walk gives up after a few presses, not 250 (${seconds} s)`);
+      check(tabs >= 5 && tabs < 50, `page with nothing to focus: the Tab walk gives up after a few presses, not 250 (${tabs})`);
     }
 
     // Dark mode: the text is checked again with the system set to dark, on a page that has a dark mode.
@@ -353,9 +358,9 @@ try {
     }
 
     // Nothing stays in the temp folder: not the folder of a browser that stops at the start, not the folder of
-    // one that did its work (its helpers use it for up to a few seconds more, and Windows can't delete a folder
-    // in use), and not what the browser downloads for itself. world-stills.mjs starts its browser the same way.
-    if (wanted("temp")) for (const [name, code, ...options] of [["ui-check", 0, "--pages=1", "--no-click", ...common], ["world-stills", 1]]) {
+    // one that did its work (its helpers use it a while longer, 19 s on a busy laptop, and Windows can't delete a
+    // folder in use), and not what the browser downloads for itself. world-stills.mjs starts its browser the same way.
+    if (wanted("temp")) await Promise.all([["ui-check", 0, "--pages=1", "--no-click", ...common], ["world-stills", 1]].map(async ([name, code, ...options]) => {
       const temp = fs.mkdtempSync(path.join(os.tmpdir(), "ui-check-temp-test-"));
       const start = (env) => run([`${base}/good/index.html`, ...options], { TEMP: temp, TMP: temp, TMPDIR: temp, ...env }, path.join(here, "..", `${name}.mjs`));
       // Off Windows the browser keeps its own temporary files in /tmp, which the system empties.
@@ -376,12 +381,12 @@ try {
       const helper = busy && spawn(process.execPath, ["-e", "setTimeout(() => {}, 120000)"], { cwd: busy, stdio: "ignore" });
       // The first try to delete takes the rest of the folder away and stops at the part in use.
       await until(() => !fs.existsSync(port));
-      await sleep(1000);
+      await sleep(12000);
       if (helper) helper.kill();
       await until(() => false);
       check(helper && ended.code === code && !left(), `${name}: nothing stays in the temp folder, also when a program still used the browser's folder as it closed (exit ${ended.code}${left() && `; left: ${left()}`})`);
       await fs.promises.rm(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
-    }
+    }));
   }
 } finally {
   server.close();

@@ -6,7 +6,7 @@
 <title>Nan u Chai: opening hours</title>
 <!-- Nothing here can take focus, so Tab never lands anywhere. The planted fault: the only control is
      a <div> with a click handler, which the keyboard can't reach. The Tab walk must notice within a
-     few presses, not after 250, and still name it. -->
+     few presses, not after 250, and still name it. The script tells the test's server of every press. -->
 <style>
   body { margin: 0; padding: 16px; font: 16px/1.5 system-ui, sans-serif; color: #1a1a1a; background: #fff; }
   .more { display: inline-block; padding: 12px 20px; border: 1px solid #1a1a1a; cursor: pointer; }
@@ -16,5 +16,6 @@
 <h1>Opening hours</h1>
 <p id="hours">Six in the morning to two in the afternoon.</p>
 <div class="more" onclick="document.getElementById('hours').textContent = 'Closed on Friday, and on the first two days of both Eids.'">Holidays too</div>
+<script>addEventListener("keydown", (e) => { if (e.key === "Tab") navigator.sendBeacon("/nofocus/tab"); });</script>
 </body>
 </html>
