@@ -83,6 +83,21 @@ function findBrowser() {
   return candidates.find((p) => p && fs.existsSync(p)) || null;
 }
 
+// Stops the browser and deletes its folder. The browser's helpers use files there a while longer, and Windows
+// can't delete a file in use: under a second as a rule, 19 s with eight browsers side by side. rmSync gives up
+// at once there, also with maxRetries, and can return without an error while the folder is still there, so try
+// until it is gone.
+async function closeBrowser({ proc, profile }) {
+  try { proc.kill(); } catch {}
+  const until = Date.now() + 60000;
+  for (;;) {
+    await sleep(100);
+    try { fs.rmSync(profile, { recursive: true, force: true }); } catch {}
+    if (!fs.existsSync(profile)) return;
+    if (Date.now() > until) return console.error(`world-stills: could not delete the browser's folder ${profile}: something still uses it`);
+  }
+}
+
 async function launch(exe) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "world-stills-"));
   // --enable-unsafe-swiftshader lets WebGL draw on a computer without a graphics card. It is only
@@ -93,7 +108,9 @@ async function launch(exe) {
     "--disable-background-networking", "--enable-unsafe-swiftshader", "about:blank",
   ];
   if (process.getuid?.() === 0) args.push("--no-sandbox");
-  const proc = spawn(exe, args, { stdio: "ignore" });
+  // On Windows the browser also downloads parts of its own straight into Temp and leaves them there when it
+  // closes early. TEMP and TMP send them to its folder, which is deleted at the end.
+  const proc = spawn(exe, args, { stdio: "ignore", env: { ...process.env, TEMP: profile, TMP: profile } });
   const portFile = path.join(profile, "DevToolsActivePort");
   const deadline = Date.now() + 30000;
   for (;;) {
@@ -101,8 +118,8 @@ async function launch(exe) {
       const lines = fs.readFileSync(portFile, "utf8").trim().split(/\r?\n/);
       if (lines.length >= 2) return { proc, profile, ws: `ws://127.0.0.1:${lines[0]}${lines[1]}` };
     }
-    if (proc.exitCode !== null) throw new Error(`the browser stopped at start (exit ${proc.exitCode})`);
-    if (Date.now() > deadline) throw new Error("the browser didn't start within 30 s");
+    const why = proc.exitCode !== null ? `the browser stopped at start (exit ${proc.exitCode})` : Date.now() > deadline ? "the browser didn't start within 30 s" : "";
+    if (why) { await closeBrowser({ proc, profile }); throw new Error(why); }
     await sleep(100);
   }
 }
@@ -240,10 +257,8 @@ async function main() {
     process.exitCode = e instanceof Stop ? e.code : 2;
   } finally {
     try { await cdp?.send("Browser.close", {}, undefined, 5000); } catch {}
-    try { browser.proc.kill(); } catch {}
     server?.close();
-    await sleep(300);
-    try { fs.rmSync(browser.profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {}
+    await closeBrowser(browser);
   }
 }
 
